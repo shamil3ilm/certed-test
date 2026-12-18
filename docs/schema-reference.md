@@ -234,8 +234,9 @@ Notes:
 ### `assignments`
 
 - classwork and assessment definition
-- `type` supports `assignment`, `exam`, `quiz`, `test`, `project` (`ASSIGNMENT_TYPES`, migration 0071)
-- `expects_submission` distinguishes sat in-person work (false for exams, quizzes, tests) from submitted digital work (true for assignments, projects)
+- `type` supports `homework`, `practice_sheet`, `evaluation`, `quiz`, `exam` (`ASSIGNMENT_TYPES`, migration 0071 updated by 0127)
+- `expects_submission` distinguishes sat in-person work (false for evaluations, quizzes, exams) from submitted digital work (true for homeworks, practice sheets)
+- `max_marks` is optional (nullable) for `homework` and `practice_sheet`, required for `evaluation`, `quiz`, and `exam`, and capped at `1`–`100` (`MIN_ASSIGNMENT_MARKS`–`MAX_ASSIGNMENT_MARKS`)
 - scheduled assessments and coursework have 100% parity across surfaces: Calendar (via Calendar Composer tab and event detail modal with deep-links), Classwork (`/classroom/[id]/classwork`), Grading (`/assignments`), and Dashboard ("Upcoming exams" tile querying all sat assessment types)
 
 ### `submissions`
@@ -321,7 +322,8 @@ Purpose:
 
 ### `org_settings`
 
-- organization-wide display and finance settings
+- organization-wide display, finance, and data-retention settings
+- `cleanup_policy` (`jsonb`) records the admin Keep/Erase toggle (`true` = erase, `false` = keep) for each monthly-cleanup category (`timetable_slots`, `calendar_events`, `meet_links`, `reminders`, `announcements`, `notifications`), executed manually from Admin Settings; `last_cleanup_at` tracks the last run (migration 0128)
 
 ### `receipts`
 

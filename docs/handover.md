@@ -1,6 +1,6 @@
 # Handover — the state of the world
 
-**Last reviewed: 2026-11-11.**
+**Last reviewed: 2026-12-18.**
 
 The repository's CI is green and its tests pass, which says the code is consistent with itself. It does not say the running system is finished. This file is the register of what is still open, so someone arriving at a clean clone does not have to infer it.
 
@@ -14,15 +14,13 @@ Each item says what is wrong or missing, what "done" looks like, and where the d
 
 ## Blocking — the live system is degraded until these close
 
-### 1. Production database is behind the migration chain
+### 1. Code release & `0000_full_rebuild.sql` snapshot pending after `0127` and `0128`
 
-The chain head is `0126_pay_follows_the_worker.sql`. Production was last taken to `0118` plus the out-of-band server-function grants. Migrations **0119, 0120, 0121 and 0122** have not been applied there, and neither have **0123** (a session's type and an exam's monitor), **0124** (a scheduled announcement tells its class when it goes live), **0125** (a person can mute kinds of notice), or **0126** (pay follows the worker: an exam is paid to its monitor and a demo is paid to nobody). The code that reads `class_sessions.kind`, `announcements.live_notified_at`, `notification_mutes`, and `session_pay_worker` must not deploy to production before them.
+Migrations through `0128_monthly_cleanup_policy.sql` (`0127_assignment_types_update.sql` and `0128_monthly_cleanup_policy.sql`) are now **applied on both staging and production**. Until the matching branch code ships, legacy `'assignment'`/`'project'`/`'test'` rows are already normalised to `'homework'` / `'evaluation'` and `org_settings.cleanup_policy` is present.
 
-**Staging is at the chain head as of 2026-11-11** — `MIGRATIONS_0119_to_0122.sql` was run there, which also re-ran 0119/0120 so the two mentorship function bodies match the chain byte for byte. Migrations 0123 through 0126 are in place on staging. Production is the remaining target.
+**Done looks like:** `supabase/rebuild/0000_full_rebuild.sql` regenerated alongside `0127` and `0128` (`npm run db:rebuild-snapshot:local`), full CI/typecheck/tests passing, and the matching code deployed to `shamil3ilm/certed-test` (staging) first, then `certedapp/wed_cert` (production).
 
-**Done looks like:** production at the chain head, and the verification query for each returning all `true`.
-
-**The order of work:** everything is proven on staging first, then production follows. So a fix that is "done" in this register means done on staging unless it says otherwise, and production is taken through the same steps afterwards.
+**The order of work:** everything is proven on staging (`shamil3ilm/certed-test`) first, then production (`certedapp/wed_cert`) follows. So a fix that is "done" in this register means done on staging unless it says otherwise, and production is taken through the same steps afterwards.
 
 ---
 
@@ -54,17 +52,11 @@ Expect `active` rows and nothing accumulating in `pending` or `failed`. A stuck 
 
 **Done looks like:** a daily backup running, and one restore performed end to end into a scratch project, with the date recorded here.
 
-### 4. Guardian consent is hidden behind a flag
-
-`SHOW_GUARDIAN_CONSENT` in `src/app/(prt)/register/RegisterForm.tsx` is `false`, hiding the consent tick while the policy pages were being settled. **The server rule is untouched**, so an account whose date of birth makes it a minor still cannot complete registration without guardian consent — and while the box is hidden, that consent cannot be given. Minors therefore cannot currently register.
-
-Set the flag back to `true` once the policy wording is final. A store submission covering minors forces this decision anyway.
-
-### 5. Policy pages carry unfilled details
+### 4. Policy pages carry unfilled details
 
 The legal entity name and the retention periods are still to be confirmed by the owners. The pages are live and honest about what they say; these are gaps to fill, not drafts to replace.
 
-### 6. Next.js is deliberately a minor behind — revisit by late October 2026
+### 5. Next.js is deliberately a minor behind — revisit by late October 2026
 
 Pinned at **16.3.8**, which is stable and carries every security fix published so far. `latest` is 16.4.0 (6 October), and the project is staying off it on purpose: nothing needs 16.4 features, production is live, and a two-day-old minor is not where a live academy should be.
 
@@ -74,7 +66,7 @@ The reason this is written down rather than left as a judgement: the project sat
 
 Check with `npm outdated next` and `npm audit --omit=dev`. Production dependencies should read zero; the remaining dev-only advisories come from `eslint-config-next@16.0.8`, which has no 16.3.x line and so cannot be cleared without the 16.4 move.
 
-### 7. Smaller open threads
+### 6. Smaller open threads
 
 - **Leaked-password protection** is off in Supabase auth settings; it was deliberately deferred.
 - **Publishing status of the Google OAuth consent screen** is settled — it is In production, which is what makes the Drive refresh token long-lived.

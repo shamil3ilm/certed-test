@@ -70,8 +70,8 @@ form post would be rewritten and signing out would break.
 
 Routes a browser may legitimately open are declared in `BROWSER_NAVIGABLE_API`
 (`src/lib/routing/public-paths.ts`): attachment and resource downloads, receipt/pay-slip
-PDFs and CSV exports, the report card, and `/api/reports/[type]/[studentId]`. Matched by
-pattern, not prefix, so `/api/receipts/x/pdfx` does not qualify.
+PDFs and CSV exports, the teaching-hours CSV export, the report card, and
+`/api/reports/[type]/[studentId]`. Matched by pattern, not prefix, so `/api/receipts/x/pdfx` does not qualify.
 
 Verified against a running build: a navigation to `/api/receipts` returns **404** with the
 app's not-found page; the same URL fetched returns **401** with the JSON envelope.

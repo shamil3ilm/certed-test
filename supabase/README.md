@@ -82,6 +82,9 @@ Authorization:
 - `0120` to `0122`: a student always has a mentor, reminders are actually delivered, and assignment due dates notify the people they are due from
 - `0125`: a person can mute the kinds of notice they do not want (`notification_mutes`)
 - `0123` to `0124`: a session has a type (`regular`, `demo`, `exam`) and an exam can name its monitor (the tutor double-booking rule exempts an exam someone else monitors); a scheduled announcement tells its class when it goes live
+- `0126`: pay follows the worker (`session_pay_worker`: an exam is paid to its monitor and a demo is paid to nobody)
+- `0127`: assignment classwork types updated to `homework`, `practice_sheet`, `evaluation`, `quiz`, `exam`
+- `0128`: monthly cleanup policy and last cleanup timestamp on `org_settings`
 
 ## Related
 
