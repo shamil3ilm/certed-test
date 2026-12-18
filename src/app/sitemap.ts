@@ -11,7 +11,15 @@ export const dynamic = 'force-dynamic'
 /** The publicly indexable marketing pages. Portal routes are private and are
  *  excluded here and disallowed in robots.ts. Per-post URLs come from the blog
  *  registry so a new post is indexed automatically, with no list to update here. */
-const PUBLIC_PATHS = ['', '/about', '/contact', '/blogs', ...BLOG_POST_SLUGS.map((slug) => `/blogs/${slug}`)]
+const PUBLIC_PATHS = [
+  '',
+  '/about',
+  '/classes',
+  '/portal',
+  '/contact',
+  '/blogs',
+  ...BLOG_POST_SLUGS.map((slug) => `/blogs/${slug}`),
+]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // A host that is not the canonical public one has no public pages to offer a crawler, and

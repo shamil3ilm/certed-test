@@ -27,7 +27,7 @@ const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION
 async function resolveOrgIdentity(): Promise<{ name: string; contact: string }> {
   try {
     const org = await getOrgSettings()
-    return { name: org.institute_name, contact: [org.contact_email, org.contact_phone].filter(Boolean).join(' - ') }
+    return { name: org.institute_name, contact: [org.contact_email, org.contact_phone].filter(Boolean).join(' · ') }
   } catch (error) {
     // This shell wraps the SIGN-IN page too, so the footer must never be the reason a
     // signed-out visitor sees a 500. Fall back to the name every branded surface uses
@@ -66,7 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <p className="font-semibold text-slate-600">{org.name}</p>
                 <p className="mt-0.5">
                   &copy; {year} {org.name}
-                  {APP_VERSION ? ` - v${APP_VERSION}` : ''}
+                  {APP_VERSION ? ` · v${APP_VERSION}` : ''}
                 </p>
               </div>
               <div className="text-center sm:text-right">

@@ -13,6 +13,14 @@ test('marketing navbar, CTA, and footer links are interactive', async ({ page })
   await expect(page).toHaveURL(/\/classes$/)
 
   await page.goto(MARKETING_BASE_URL)
+  await page.getByRole('navigation').getByRole('link', { name: 'Portal' }).click()
+  await expect(page).toHaveURL(/\/portal$/)
+  await expect(page.getByRole('link', { name: /Go to Portal/i })).toHaveAttribute(
+    'href',
+    /^http:\/\/app\.localhost:\d+$|^https:\/\/|\/login$/,
+  )
+
+  await page.goto(MARKETING_BASE_URL)
   await page
     .getByRole('link', { name: /Book a Demo Session/i })
     .first()

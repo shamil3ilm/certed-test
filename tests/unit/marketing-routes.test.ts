@@ -4,7 +4,7 @@ import path from 'node:path'
 import { MARKETING_BLOGS } from '@/lib/content/marketing'
 import { getBlogPost } from '@/lib/content/blog-posts'
 
-const MARKETING_NAV_HREFS = ['/', '/about', '/classes', '/blogs', '/contact'] as const
+const MARKETING_NAV_HREFS = ['/', '/about', '/classes', '/portal', '/blogs', '/contact'] as const
 // Legal pages, reachable but deliberately UNLINKED while the drafts are with counsel -
 // nothing points at them at all, and they are opened by typing the URL. Unlinked is exactly
 // how a page quietly stops existing, so this guards that the files (and their proxy

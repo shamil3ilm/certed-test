@@ -14,6 +14,7 @@ const Navbar = () => {
     { name: 'Home', href: '/' },
     { name: 'About Us', href: '/about' },
     { name: 'Classes', href: '/classes' },
+    { name: 'Portal', href: '/portal' },
     { name: 'Blogs', href: '/blogs' },
     { name: 'Contact Us', href: '/contact' },
   ]
@@ -67,7 +68,7 @@ const Navbar = () => {
       <div
         id="marketing-mobile-menu"
         className={`md:hidden bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-lg absolute left-0 top-full w-full overflow-hidden transition-all duration-300 ease-in-out ${
-          isOpen ? 'max-h-[400px] opacity-100' : 'max-h-0 opacity-0'
+          isOpen ? 'max-h-[480px] opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
         <div className="px-4 pt-2 pb-4 space-y-2">

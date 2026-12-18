@@ -6,7 +6,7 @@ import { ERROR_CODES } from '@/lib/api/error-codes'
 import { UNAUTHORIZED_MESSAGE } from '@/lib/api/messages'
 import { generateNonce, buildContentSecurityPolicy } from '@/lib/security/csp'
 
-const MARKETING_PATHS = ['/', '/about', '/blogs', '/classes', '/contact', '/privacy', '/terms']
+const MARKETING_PATHS = ['/', '/about', '/blogs', '/classes', '/contact', '/portal', '/privacy', '/terms']
 
 /**
  * A redirect that carries over what the base response accumulated: the refreshed
@@ -87,7 +87,7 @@ function crossHostUrl(request: NextRequest, pathname: string, to: 'app' | 'marke
       ? process.env.APP_HOSTNAME
       : process.env.MARKETING_HOSTNAME
   if (!host) return null
-  return new URL(`${isLocal ? 'http' : 'https'}://${host}${pathname}`, request.url)
+  return new URL(`${isLocal ? 'http' : 'https'}://${host}${pathname}${request.nextUrl.search}`, request.url)
 }
 
 export async function proxy(request: NextRequest) {
@@ -230,6 +230,6 @@ export const config = {
   // through session refresh and login redirect. Page guards remain the
   // authoritative security boundary; this gate is a convenience redirect on top.
   matcher: [
-    '/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|.*\\.(?:png|jpg|jpeg|svg|gif|webp|ico|css|js|woff2?|ttf|otf|map)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|.*\\.(?:png|jpg|jpeg|svg|gif|webp|ico|css|js|woff2?|ttf|otf|map)$).*)',
   ],
 }

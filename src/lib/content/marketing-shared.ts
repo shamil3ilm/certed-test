@@ -1,10 +1,16 @@
 import {
   Award,
   BookOpen,
+  Calendar,
   CheckCircle,
+  ClipboardList,
   Clock,
   Eye,
+  FileText,
+  FolderOpen,
+  GraduationCap,
   Heart,
+  LayoutDashboard,
   ShieldCheck,
   Star,
   Target,
@@ -14,7 +20,26 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export { Award, BookOpen, CheckCircle, Clock, Eye, Heart, ShieldCheck, Star, Target, TrendingUp, UserCheck, Users }
+export {
+  Award,
+  BookOpen,
+  Calendar,
+  CheckCircle,
+  ClipboardList,
+  Clock,
+  Eye,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  Heart,
+  LayoutDashboard,
+  ShieldCheck,
+  Star,
+  Target,
+  TrendingUp,
+  UserCheck,
+  Users,
+}
 
 export type MarketingFeature = {
   icon: LucideIcon

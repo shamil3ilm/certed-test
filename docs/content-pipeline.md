@@ -8,10 +8,10 @@ Portal (`src/app/(prt)`) content is database-backed and is **not** covered here 
 
 ## Two content systems
 
-| System                    | Lives in                         | Use for                                                     |
-| ------------------------- | -------------------------------- | ----------------------------------------------------------- |
-| Structured marketing copy | `src/lib/content/marketing-*.ts` | Page copy with a fixed shape (home, about, classes, shared) |
-| MDX blog posts            | `src/content/blog/*.mdx`         | Long-form articles with prose + bespoke layout              |
+| System                    | Lives in                         | Use for                                                             |
+| ------------------------- | -------------------------------- | ------------------------------------------------------------------- |
+| Structured marketing copy | `src/lib/content/marketing-*.ts` | Page copy with a fixed shape (home, about, classes, portal, shared) |
+| MDX blog posts            | `src/content/blog/*.mdx`         | Long-form articles with prose + bespoke layout                      |
 
 Both are compiled into the bundle — there is no CMS and no runtime content fetch.
 
