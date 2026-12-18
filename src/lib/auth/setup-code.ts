@@ -1,5 +1,6 @@
 import 'server-only'
 import { randomBytes, createHash } from 'node:crypto'
+import { SETUP_CODE_LENGTH } from '@/lib/validation/user'
 
 /**
  * One-time setup codes for password self-registration. An admin issues a code
@@ -8,14 +9,13 @@ import { randomBytes, createHash } from 'node:crypto'
  */
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no ambiguous I/O/0/1
-const CODE_LENGTH = 8
 const TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
 /** A fresh, human-friendly setup code (unambiguous uppercase chars). */
 export function generateSetupCode(): string {
-  const bytes = randomBytes(CODE_LENGTH)
+  const bytes = randomBytes(SETUP_CODE_LENGTH)
   let out = ''
-  for (let i = 0; i < CODE_LENGTH; i++) out += ALPHABET[bytes[i] % ALPHABET.length]
+  for (let i = 0; i < SETUP_CODE_LENGTH; i++) out += ALPHABET[bytes[i] % ALPHABET.length]
   return out
 }
 

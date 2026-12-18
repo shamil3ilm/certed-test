@@ -182,7 +182,7 @@ export async function selectProfileDetailsById(id: string): Promise<ProfileDetai
 
 export async function selectProfileRole(id: string): Promise<Profile['role'] | null> {
   const admin = createAdminClient()
-  const { data, error } = await admin.from('profiles').select('role').eq('id', id).single()
+  const { data, error } = await admin.from('profiles').select('role').eq('id', id).maybeSingle()
   if (error) throw new Error(`data.profiles.selectRole: ${error.message}`)
   return (data as { role?: Profile['role'] } | null)?.role ?? null
 }

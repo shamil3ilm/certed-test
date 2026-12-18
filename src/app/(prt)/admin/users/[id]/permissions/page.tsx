@@ -1,4 +1,7 @@
+import { notFound } from 'next/navigation'
 import { requireCapability } from '@/lib/auth/require-role'
+import { NotFoundError } from '@/lib/errors'
+import { isUuid } from '@/lib/validation/id'
 import { loadUserPermissionsView } from '@/lib/services/page-data/user-permissions'
 import { BackLink, PageHeader, roleLabel } from '@/lib/ui'
 import { PermissionsEditor } from './PermissionsEditor'
@@ -8,7 +11,15 @@ export default async function UserPermissionsPage(props: { params: Promise<{ id:
   // manageAdminTier is the structural admin marker (a hard rule, never override-
   // granted), so only a genuine admin manages another user's permissions.
   const me = await requireCapability('manageAdminTier')
-  const { target, rows, scopedMentorCount } = await loadUserPermissionsView(me, params.id)
+  if (!isUuid(params.id)) notFound()
+  let view
+  try {
+    view = await loadUserPermissionsView(me, params.id)
+  } catch (error) {
+    if (error instanceof NotFoundError) notFound()
+    throw error
+  }
+  const { target, rows, scopedMentorCount } = view
 
   return (
     <main className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-8">

@@ -56,13 +56,40 @@ export async function loadSettingsPageData(
   if (searchParams.saved === 'profile') {
     alerts.push({ tone: 'success', message: 'Profile updated.' })
   }
+  if (searchParams.error === 'profile') {
+    alerts.push({ tone: 'error', message: 'Enter a valid full name (up to 120 characters).' })
+  }
+  if (searchParams.error === 'details') {
+    alerts.push({
+      tone: 'error',
+      message: 'Check your personal details (phone, date of birth, qualifications, and bio).',
+    })
+  }
   if (searchParams.saved === 'password') {
     alerts.push({ tone: 'success', message: 'Password changed.' })
   }
   if (searchParams.error === 'password') {
     alerts.push({
       tone: 'error',
-      message: 'Passwords must match and be at least 8 characters.',
+      message: 'Password must be at least 8 characters with uppercase, lowercase, a number, and a special character.',
+    })
+  }
+  if (searchParams.error === 'password_mismatch') {
+    alerts.push({
+      tone: 'error',
+      message: 'Passwords do not match.',
+    })
+  }
+  if (searchParams.error === 'password_current_missing') {
+    alerts.push({
+      tone: 'error',
+      message: 'Enter your current password.',
+    })
+  }
+  if (searchParams.error === 'password_email_name') {
+    alerts.push({
+      tone: 'error',
+      message: 'Password must not contain your email name.',
     })
   }
   if (searchParams.error === 'password_limit') {
@@ -88,6 +115,12 @@ export async function loadSettingsPageData(
   }
   if (searchParams.error === 'email') {
     alerts.push({ tone: 'error', message: 'Enter a valid email address.' })
+  }
+  if (searchParams.error === 'email_password_missing') {
+    alerts.push({ tone: 'error', message: 'Enter your current password to change your email.' })
+  }
+  if (searchParams.error === 'email_and_password') {
+    alerts.push({ tone: 'error', message: 'Enter a valid email address and your current password.' })
   }
   if (searchParams.error === 'email_taken') {
     alerts.push({ tone: 'error', message: 'That email is already in use.' })

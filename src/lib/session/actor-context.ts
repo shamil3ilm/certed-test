@@ -27,6 +27,7 @@ export type PersonaAssignment = {
 
 export type ActorContext = {
   userId: string | null
+  isRecoverySession?: boolean
   profile: Profile | null
   personas: PersonaAssignment[]
   /** Effective capabilities: persona baseline resolved with admin overrides. */
@@ -71,11 +72,20 @@ export const getActorContext = cache(async (): Promise<ActorContext> => {
   // The middleware (updateSession) has already refreshed the session cookie for
   // this request, so no token refresh is needed here; we only need to establish
   // the verified identity, which is exactly what getClaims returns.
-  const { data: claimsData } = await supabase.auth.getClaims()
-  const userId = claimsData?.claims?.sub ?? null
+  const claimsData = await supabase.auth.getClaims()
+  const claims = claimsData.data?.claims as { sub?: string; amr?: Array<{ method?: string }> } | undefined
+  const userId = claims?.sub ?? null
+  const isRecoverySession = Array.isArray(claims?.amr) && claims.amr.some((entry) => entry?.method === 'recovery')
 
   if (!userId) {
-    return { userId: null, profile: null, personas: [], capabilities: NO_CAPABILITIES, accessState: 'unauthenticated' }
+    return {
+      userId: null,
+      isRecoverySession: false,
+      profile: null,
+      personas: [],
+      capabilities: NO_CAPABILITIES,
+      accessState: 'unauthenticated',
+    }
   }
 
   const profile = await selectOwnProfileByAuthUserId(userId)
@@ -104,6 +114,7 @@ export const getActorContext = cache(async (): Promise<ActorContext> => {
 
   return {
     userId,
+    isRecoverySession,
     profile,
     personas,
     capabilities: resolveCapabilities({ personas, overrides }),

@@ -28,7 +28,15 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
  * "Edit details" opens the inline form; "Permissions & Capabilities" navigates to
  * the per-user override editor.
  */
-export function DetailsCard({ profile, isStudent: isStudentProp }: { profile: ProfileDetails; isStudent?: boolean }) {
+export function DetailsCard({
+  profile,
+  isStudent: isStudentProp,
+  canEditPermissions = false,
+}: {
+  profile: ProfileDetails
+  isStudent?: boolean
+  canEditPermissions?: boolean
+}) {
   const isStudent = isStudentProp ?? profile.role === 'student'
 
   return (
@@ -99,12 +107,14 @@ export function DetailsCard({ profile, isStudent: isStudentProp }: { profile: Pr
                   <CloseDisclosureWhenDone />
                 </form>
               </EscapableDetails>
-              <Link
-                href={`/admin/users/${profile.id}/permissions`}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Permissions &amp; Capabilities
-              </Link>
+              {canEditPermissions && (
+                <Link
+                  href={`/admin/users/${profile.id}/permissions`}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  Permissions &amp; Capabilities
+                </Link>
+              )}
             </div>
           </EscapableDetails>
         </div>

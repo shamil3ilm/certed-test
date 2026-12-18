@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireCapability } from '@/lib/auth/require-role'
 import { getActorContext } from '@/lib/session/actor-context'
+import { loadPersonaFlags } from '@/lib/permission/personas'
 import { isAdminTier } from '@/lib/capabilities'
 import { loadAdminUsersPageData, ROLE_TABS, USER_TABS, usersUrl } from '@/lib/services/page-data/admin-users'
 import { AlertBanner, PageHeader, StatCard, StatGrid, EmptyState, cx } from '@/lib/ui'
@@ -29,12 +30,15 @@ export default async function AdminUsersPage(props: {
   // all POST to manageUsers-gated actions. Gate them on the resolved manageUsers
   // capability so a viewUsers-only grantee (via override) sees a read-only list
   // instead of controls that would redirect on submit.
-  const { capabilities } = await getActorContext()
-  const canManage = capabilities.allowed.has('manageUsers')
+  const [{ capabilities }, flags, data] = await Promise.all([
+    getActorContext(),
+    loadPersonaFlags(me.id),
+    loadAdminUsersPageData(me, searchParams),
+  ])
+  const canManage = capabilities.allowed.has('manageUsers') && (flags.isAdmin || flags.isSubAdmin)
   // Assigning a mentor grants access to a student's data, so it is its own
   // capability (admin by default) rather than part of general user management.
   const canManageMentorships = capabilities.allowed.has('manageMentorships')
-  const data = await loadAdminUsersPageData(me, searchParams)
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
@@ -47,7 +51,7 @@ export default async function AdminUsersPage(props: {
         <AlertBanner className="mb-4">That change couldn&apos;t be applied. Please refresh and try again.</AlertBanner>
       )}
 
-      <StatGrid cols={4}>
+      <StatGrid cols={data.isSuper ? 4 : 3}>
         {/* Every tile drills into the list it counts - the first three by role, Pending by
             status. Mentor coverage is not a tile: a student is created WITH a mentor
             (validateAddUserInput refuses one without), so the count would only ever restate
@@ -65,7 +69,9 @@ export default async function AdminUsersPage(props: {
           href={usersUrl({ tab: 'people', status: 'pending' })}
           sub="invited, not yet registered"
         />
-        <StatCard label="Admins" value={data.stats.adminTier} href={usersUrl({ tab: 'people', role: 'admin' })} />
+        {data.isSuper && (
+          <StatCard label="Admins" value={data.stats.adminTier} href={usersUrl({ tab: 'people', role: 'admin' })} />
+        )}
       </StatGrid>
 
       {canManage && (
@@ -110,7 +116,7 @@ export default async function AdminUsersPage(props: {
           than behind an Apply button. 'staff' has no tab (see ROLE_TABS) but still resolves. */}
       {data.filters.tab === 'people' && (
         <nav aria-label="Filter people by role" className="mt-4 flex gap-1 overflow-x-auto">
-          {ROLE_TABS.map((r) => {
+          {ROLE_TABS.filter((r) => data.isSuper || r.key !== 'admin').map((r) => {
             const active = data.filters.role === r.key
             return (
               <Link

@@ -61,7 +61,12 @@ export async function changePasswordAction(formData: FormData) {
     confirm: formData.get('confirm'),
     current_password: formData.get('current_password'),
   })
-  if (!parsed.success) redirect('/settings?error=password')
+  if (!parsed.success) {
+    const paths = new Set(parsed.error.issues.map((issue) => issue.path[0]))
+    if (paths.has('current_password')) redirect('/settings?error=password_current_missing')
+    if (paths.has('confirm') && !paths.has('password')) redirect('/settings?error=password_mismatch')
+    redirect('/settings?error=password')
+  }
 
   try {
     await changeOwnPassword(me, parsed.data.password, parsed.data.current_password)
@@ -70,7 +75,13 @@ export async function changePasswordAction(formData: FormData) {
     if (error instanceof RateLimitError) redirect('/settings?error=password_limit')
     // A wrong current password is the user's mistake, not a fault - say which one it was
     // instead of the generic "check the form" that a validation failure produces.
-    if (error instanceof ValidationError) redirect('/settings?error=password_current')
+    if (error instanceof ValidationError) {
+      redirect(
+        error.message.includes('email name')
+          ? '/settings?error=password_email_name'
+          : '/settings?error=password_current',
+      )
+    }
     throw error
   }
   revalidatePath('/settings')
@@ -83,7 +94,12 @@ export async function changeEmailAction(formData: FormData) {
     email: formData.get('new_email'),
     current_password: formData.get('current_password'),
   })
-  if (!parsed.success) redirect('/settings?error=email')
+  if (!parsed.success) {
+    const paths = new Set(parsed.error.issues.map((issue) => issue.path[0]))
+    if (paths.has('email') && paths.has('current_password')) redirect('/settings?error=email_and_password')
+    if (paths.has('current_password')) redirect('/settings?error=email_password_missing')
+    redirect('/settings?error=email')
+  }
 
   try {
     await changeOwnEmail(me, parsed.data.email, parsed.data.current_password)

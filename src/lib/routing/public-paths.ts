@@ -14,6 +14,8 @@
  */
 export const PUBLIC_APP_PATHS = [
   '/login',
+  '/login/forgot',
+  '/login/reset',
   '/register',
   '/auth/callback',
   '/access-pending',
@@ -62,6 +64,7 @@ const BROWSER_NAVIGABLE_API = [
   /^\/api\/resources\/[^/]+\/download$/,
   /^\/api\/(?:receipts|payslips)\/[^/]+\/pdf$/,
   /^\/api\/(?:receipts|payslips)\/export$/,
+  /^\/api\/teaching-hours\/export$/,
   /^\/api\/report-card\/[^/]+\/pdf$/,
   /^\/api\/reports\/[^/]+\/[^/]+$/,
   // Mock-mode sign-out: a GET that clears the dev session and redirects to /login, reached by

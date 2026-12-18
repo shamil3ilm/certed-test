@@ -98,8 +98,11 @@ export function validateEditUserInput(input: EditUserActionInput): { id: string;
     guardian_phone: editField(input.guardian_phone),
     joined_on: editField(input.joined_on),
   })
-  if (!id.success || !patch.success) {
-    throw new ValidationError('Invalid user update data.')
+  if (!id.success) {
+    throw new ValidationError('Invalid user id.')
+  }
+  if (!patch.success) {
+    throw new ValidationError(patch.error.issues[0]?.message ?? 'Invalid user update data.')
   }
   return { id: id.data, patch: patch.data }
 }

@@ -28,7 +28,7 @@ export {
 } from './directory'
 export type { PaginatedProfiles, PeopleCounts, UsersHubStats, ProfileLite } from './directory'
 
-export { completePasswordRegistration } from './registration'
+export { completePasswordRegistration, cleanupUnboundAuthSessionUser } from './registration'
 export type { RegistrationTarget, RegisterResult } from './registration'
 
 export { notifyAccountActivated } from './activation-notice'

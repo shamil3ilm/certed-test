@@ -40,7 +40,7 @@ test('negative ui -- a student sees no content-management controls on their own 
   await page.goto(`/classroom/${SEED.math}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
   await expect(page.locator('form:has-text("Post to the class")')).toHaveCount(0)
   await page.goto(`/classroom/${SEED.math}/classwork`, { waitUntil: 'domcontentloaded', timeout: 45000 })
-  await expect(page.locator('form:has-text("Create assignment")')).toHaveCount(0)
+  await expect(page.locator('form:has-text("Create homework")')).toHaveCount(0)
   await expect(page.locator('form:has-text("Upload a document")')).toHaveCount(0)
 })
 

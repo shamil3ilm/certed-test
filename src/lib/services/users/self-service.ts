@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Profile } from '@/lib/auth/profile'
-import type { SelfProfileDetailsInput } from '@/lib/validation/user'
+import { passwordAvoidsEmail, type SelfProfileDetailsInput } from '@/lib/validation/user'
 import { isMock } from '@/lib/mock/env'
 import { RateLimitError, ValidationError } from '@/lib/errors'
 import { rateLimitShared } from '@/lib/security/rate-limit-shared'
@@ -74,6 +74,9 @@ export async function changeOwnPassword(
   if (!(await verifyOwnPassword(actor.email ?? '', currentPassword))) {
     throw new ValidationError('Current password is incorrect.')
   }
+  if (actor.email && !passwordAvoidsEmail(password, actor.email)) {
+    throw new ValidationError('Password must not contain your email name.')
+  }
   if (isMock()) {
     await updateProfile(actor.id, { password })
   } else {
@@ -131,7 +134,22 @@ export async function changeOwnEmail(
   } else {
     // Auth first: if Supabase rejects (e.g. taken at the auth layer) the profile
     // row is left untouched, so the two never diverge on a failed change.
-    if (actor.auth_user_id) await updateAuthUserEmail(actor.auth_user_id, email)
+    if (actor.auth_user_id) {
+      try {
+        await updateAuthUserEmail(actor.auth_user_id, email)
+      } catch (authError) {
+        const msg = authError instanceof Error ? authError.message.toLowerCase() : ''
+        if (
+          msg.includes('already') ||
+          msg.includes('exists') ||
+          msg.includes('registered') ||
+          msg.includes('duplicate')
+        ) {
+          throw new ValidationError('That email is already in use.')
+        }
+        throw authError
+      }
+    }
     try {
       await updateProfile(actor.id, { email })
     } catch (error) {

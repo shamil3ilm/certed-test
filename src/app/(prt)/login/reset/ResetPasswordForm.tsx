@@ -6,7 +6,7 @@ import { getBrowserAuthAvailability, updatePasswordClient } from '../../auth-cli
 import { Field, PasswordInput } from '../../form'
 import { useHydratedFlag } from '@/lib/ui/client-env'
 import { AlertBanner } from '@/lib/ui'
-import { changePasswordSchema } from '@/lib/validation/user'
+import { PASSWORD_POLICY_HINT, formatPasswordFormValidationError, resetPasswordSchema } from '@/lib/validation/user'
 
 export function ResetPasswordForm() {
   const router = useRouter()
@@ -29,10 +29,10 @@ export function ResetPasswordForm() {
       return
     }
 
-    // Same rules as the in-settings change (min 8, must match) - one source of truth.
-    const parsed = changePasswordSchema.safeParse({ password, confirm })
+    // Same strength rules as in-settings password change (without current_password).
+    const parsed = resetPasswordSchema.safeParse({ password, confirm })
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Password must be at least 8 characters and match.')
+      setError(formatPasswordFormValidationError(parsed.error, 'Check your new password and confirmation.'))
       return
     }
 
@@ -51,8 +51,14 @@ export function ResetPasswordForm() {
 
   return (
     <form onSubmit={onSubmit} method="post" className="space-y-3">
-      <Field label="New password">
-        <PasswordInput name="password" required placeholder="At least 8 characters" autoComplete="new-password" />
+      <Field label="New password" hint={PASSWORD_POLICY_HINT}>
+        <PasswordInput
+          name="password"
+          required
+          minLength={8}
+          placeholder="At least 8 characters"
+          autoComplete="new-password"
+        />
       </Field>
       <Field label="Confirm password">
         <PasswordInput name="confirm" required placeholder="Re-enter your new password" autoComplete="new-password" />

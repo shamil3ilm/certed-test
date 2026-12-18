@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { AlertBanner } from '@/lib/ui'
 import { Field, PasswordInput, SubmitButton } from '../form'
+import { PASSWORD_POLICY_HINT } from '@/lib/validation/user'
 
 /**
  * Change-password form with LIVE confirmation. The two fields must match before
@@ -28,10 +30,11 @@ export function ChangePasswordForm({ action, helpText }: { action: (formData: Fo
             account, and the "sign out other sessions" that follows evicts the owner. */}
         <PasswordInput name="current_password" required autoComplete="current-password" />
       </Field>
-      <Field label="New password">
+      <Field label="New password" hint={PASSWORD_POLICY_HINT}>
         <PasswordInput
           name="password"
           required
+          minLength={8}
           autoComplete="new-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -48,9 +51,9 @@ export function ChangePasswordForm({ action, helpText }: { action: (formData: Fo
         />
       </Field>
       {mismatch && (
-        <p role="alert" className="text-xs text-danger-ink sm:col-span-2">
+        <AlertBanner tone="warning" className="sm:col-span-2">
           Passwords do not match.
-        </p>
+        </AlertBanner>
       )}
       <div className="sm:col-span-2">
         {/* Pending state as well as the mismatch guard - the sibling set-a-new-password

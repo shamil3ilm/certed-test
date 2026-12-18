@@ -9,6 +9,7 @@ import { Modal } from '../Modal'
 import { registerAction } from './actions'
 import { AlertBanner } from '@/lib/ui'
 import { useHydratedFlag } from '@/lib/ui/client-env'
+import { REGISTER_PASSWORD_POLICY_HINT, SETUP_CODE_LENGTH } from '@/lib/validation/user'
 
 const NOT_ACCEPTED = 'Please agree to the Terms of Use and Privacy Policy to set up your account.'
 
@@ -94,16 +95,16 @@ export function RegisterForm({ termsBody, privacyBody }: { termsBody: ReactNode;
           onChange={(event) => setEmail(event.target.value)}
         />
       </Field>
-      <Field label="Setup code" hint="The one-time code your admin gave you.">
+      <Field label="Setup code" hint={`The ${SETUP_CODE_LENGTH}-character one-time code from your admin.`}>
         <Input
           required
-          placeholder="8-character code"
+          placeholder={`${SETUP_CODE_LENGTH}-character code`}
           value={code}
-          onChange={(event) => setCode(event.target.value)}
+          onChange={(event) => setCode(event.target.value.replace(/\s+/g, ''))}
           autoCapitalize="characters"
         />
       </Field>
-      <Field label="New password" hint="At least 8 characters.">
+      <Field label="New password" hint={REGISTER_PASSWORD_POLICY_HINT}>
         <PasswordInput
           required
           minLength={8}

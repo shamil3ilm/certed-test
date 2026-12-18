@@ -2,7 +2,12 @@ import 'server-only'
 import { ERROR_CODES, type ErrorCode } from '@/lib/api/error-codes'
 import { setupCodeValid } from '@/lib/auth/setup-code'
 import type { RegisterInput } from '@/lib/validation/user'
-import { bindAuthUserToProfile, selectRegistrationFields, type RegistrationFieldsRow } from '@/lib/data/profiles'
+import {
+  bindAuthUserToProfile,
+  selectProfileIdByAuthUserId,
+  selectRegistrationFields,
+  type RegistrationFieldsRow,
+} from '@/lib/data/profiles'
 import { notifyAccountActivated } from './activation-notice'
 import { createAuthUser, deleteAuthUser } from '@/lib/data/auth-accounts'
 import { recordConsentAcceptance } from '@/lib/services/consents'
@@ -12,6 +17,14 @@ import { logError } from '@/lib/observability/log'
 /** Unauthenticated bootstrap: an allowlisted profile claiming its login. */
 
 export type RegistrationTarget = RegistrationFieldsRow
+
+export async function cleanupUnboundAuthSessionUser(authUserId: string): Promise<void> {
+  const boundProfileId = await selectProfileIdByAuthUserId(authUserId)
+  if (boundProfileId) return
+  await deleteAuthUser(authUserId).catch((cleanupError) =>
+    logError('auth.callback.deleteUnboundAuthUser', cleanupError, { authUserId }),
+  )
+}
 
 /** Fields needed to validate a self-registration, by normalized email.
  *  Registration is unauthenticated bootstrap (rate-limited, uniform errors) -

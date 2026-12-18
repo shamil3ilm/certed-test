@@ -1,6 +1,7 @@
 /** Whole years between `dob` (YYYY-MM-DD) and now, UTC. */
 function ageYears(dob: string): number {
   const d = new Date(dob)
+  if (Number.isNaN(d.getTime())) return 0
   const now = new Date()
   let age = now.getUTCFullYear() - d.getUTCFullYear()
   const monthDelta = now.getUTCMonth() - d.getUTCMonth()

@@ -11,7 +11,7 @@ import { ResetPasswordForm } from './ResetPasswordForm'
  * of a set-password form that would fail on updateUser.
  */
 export default async function ResetPasswordPage() {
-  const { userId } = await getActorContext()
+  const { userId, isRecoverySession } = await getActorContext()
 
   if (!userId) {
     return (
@@ -19,6 +19,24 @@ export default async function ResetPasswordPage() {
         <Link href="/login/forgot" className="btn btn-primary w-full">
           Request a new link
         </Link>
+      </AuthShell>
+    )
+  }
+
+  if (!isRecoverySession) {
+    return (
+      <AuthShell
+        title="Use a recovery link"
+        subtitle="To change your password while signed in, confirm your current password in Settings."
+      >
+        <div className="space-y-2">
+          <Link href="/settings" className="btn btn-primary w-full">
+            Go to settings
+          </Link>
+          <Link href="/login/forgot" className="btn btn-soft w-full">
+            Request a reset link
+          </Link>
+        </div>
       </AuthShell>
     )
   }

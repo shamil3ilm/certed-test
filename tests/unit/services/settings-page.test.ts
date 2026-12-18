@@ -64,7 +64,11 @@ describe('loadSettingsPageData', () => {
     expect(await loadSettingsPageData(tutor, { saved: 'profile', error: 'password' }, false)).toEqual({
       alerts: [
         { tone: 'success', message: 'Profile updated.' },
-        { tone: 'error', message: 'Passwords must match and be at least 8 characters.' },
+        {
+          tone: 'error',
+          message:
+            'Password must be at least 8 characters with uppercase, lowercase, a number, and a special character.',
+        },
       ],
       showStudentClass: false,
       studentClassLabel: '-',
@@ -95,6 +99,35 @@ describe('loadSettingsPageData', () => {
       consent: CONSENT,
       mutedKeys: [],
     })
+  })
+
+  it('surfaces profile, details, password mismatch, and missing current password alerts', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      personas: [],
+      isAdmin: false,
+      isSubAdmin: false,
+      isTutor: true,
+      isManager: true,
+      isStudent: false,
+      isMentor: false,
+    } as any)
+    vi.mocked(getConsentStatus).mockResolvedValue(CONSENT)
+
+    const profileDetails = await loadSettingsPageData(tutor, { error: 'details' }, false)
+    expect(profileDetails.alerts).toEqual([
+      { tone: 'error', message: 'Check your personal details (phone, date of birth, qualifications, and bio).' },
+    ])
+
+    const pwMismatch = await loadSettingsPageData(tutor, { error: 'password_mismatch' }, false)
+    expect(pwMismatch.alerts).toEqual([{ tone: 'error', message: 'Passwords do not match.' }])
+
+    const pwCurrentMissing = await loadSettingsPageData(tutor, { error: 'password_current_missing' }, false)
+    expect(pwCurrentMissing.alerts).toEqual([{ tone: 'error', message: 'Enter your current password.' }])
+
+    const emailAndPw = await loadSettingsPageData(tutor, { error: 'email_and_password' }, false)
+    expect(emailAndPw.alerts).toEqual([
+      { tone: 'error', message: 'Enter a valid email address and your current password.' },
+    ])
   })
 
   it('labels the second admin tier "Admin" - the same word the header uses', async () => {

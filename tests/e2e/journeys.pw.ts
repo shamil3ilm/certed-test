@@ -235,7 +235,7 @@ test('TUTOR -- create assignment + comment on a student submission', async ({ pa
 
   // Create an assignment in the Math classwork tab
   await page.goto(`/classroom/${SEED.math}/classwork`)
-  const af = page.locator('form:has-text("Create assignment")')
+  const af = page.locator('form:has-text("Create homework")')
   await af.getByPlaceholder('e.g. Chapter 4 worksheet').fill(assignment)
   await af.locator('input[type=datetime-local]').fill('2026-12-01T10:00')
   await af.getByPlaceholder('e.g. 20').fill('20') // max marks is required

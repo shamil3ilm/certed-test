@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { isPublicAppPath, PUBLIC_APP_PATHS } from '@/lib/routing/public-paths'
+import { isBrowserNavigableApi, isPublicAppPath, PUBLIC_APP_PATHS } from '@/lib/routing/public-paths'
 
 describe('isPublicAppPath', () => {
   it('matches every exact public path', () => {
     for (const p of PUBLIC_APP_PATHS) expect(isPublicAppPath(p)).toBe(true)
+    expect(isPublicAppPath('/login/forgot')).toBe(true)
+    expect(isPublicAppPath('/login/reset')).toBe(true)
   })
 
   it('does NOT treat a look-alike of a public path as public', () => {
@@ -31,5 +33,14 @@ describe('isPublicAppPath', () => {
     for (const p of ['/dashboard', '/classroom/123', '/api/receipts', '/api/logout', '/students/1']) {
       expect(isPublicAppPath(p)).toBe(false)
     }
+  })
+})
+
+describe('isBrowserNavigableApi', () => {
+  it('allows browser-opened downloads, PDFs, and CSV exports including teaching hours', () => {
+    expect(isBrowserNavigableApi('/api/teaching-hours/export')).toBe(true)
+    expect(isBrowserNavigableApi('/api/receipts/export')).toBe(true)
+    expect(isBrowserNavigableApi('/api/payslips/export')).toBe(true)
+    expect(isBrowserNavigableApi('/api/teaching-hours/exportx')).toBe(false)
   })
 })

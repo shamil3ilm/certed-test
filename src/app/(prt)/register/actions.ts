@@ -6,7 +6,7 @@ import { isMock } from '@/lib/mock/env'
 import { completePasswordRegistration } from '@/lib/services/users'
 import { clientIp } from '@/lib/security/rate-limit'
 import { rateLimitShared } from '@/lib/security/rate-limit-shared'
-import { registerSchema } from '@/lib/validation/user'
+import { formatRegisterValidationError, registerSchema } from '@/lib/validation/user'
 
 // The shared envelope already carries the machine-readable `code`, so this is
 // just the standard action result - no separate errorCode field to keep in step.
@@ -34,7 +34,7 @@ export async function registerAction(_prev: RegisterState, formData: FormData): 
     policies_accepted: formData.get('policies_accepted') === 'on',
   })
   if (!parsed.success) {
-    return actionFail('Check your email, code, and password (min 8 characters).', ERROR_CODES.invalidInput)
+    return actionFail(formatRegisterValidationError(parsed.error), ERROR_CODES.invalidInput)
   }
 
   const result = await completePasswordRegistration(parsed.data)

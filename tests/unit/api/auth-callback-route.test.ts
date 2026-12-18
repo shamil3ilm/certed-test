@@ -7,13 +7,16 @@ vi.mock('@/lib/auth/binding', async (importOriginal) => {
   return { ...actual, bindProfileOnFirstLogin: vi.fn() }
 })
 vi.mock('@/lib/services/consents', () => ({ recordConsentAcceptance: vi.fn() }))
-vi.mock('@/lib/services/users', () => ({ notifyAccountActivated: vi.fn() }))
+vi.mock('@/lib/services/users', () => ({
+  cleanupUnboundAuthSessionUser: vi.fn(),
+  notifyAccountActivated: vi.fn(),
+}))
 vi.mock('@/lib/observability/log', () => ({ logError: vi.fn() }))
 
 import { createClient } from '@/lib/supabase/server'
 import { bindProfileOnFirstLogin } from '@/lib/auth/binding'
 import { recordConsentAcceptance } from '@/lib/services/consents'
-import { notifyAccountActivated } from '@/lib/services/users'
+import { cleanupUnboundAuthSessionUser, notifyAccountActivated } from '@/lib/services/users'
 import { GET } from '@/app/(prt)/auth/callback/route'
 
 const signOut = vi.fn()
@@ -53,6 +56,7 @@ describe('GET /auth/callback - a refused first login', () => {
 
     expect(locationOf(res)).toBe('/login?error=needs-setup-code')
     expect(signOut).toHaveBeenCalled()
+    expect(cleanupUnboundAuthSessionUser).toHaveBeenCalledWith('auth-1')
   })
 
   it('tells someone who was never added that they are not on the list', async () => {
@@ -60,6 +64,7 @@ describe('GET /auth/callback - a refused first login', () => {
 
     expect(locationOf(await call())).toBe('/login?error=not-invited')
     expect(signOut).toHaveBeenCalled()
+    expect(cleanupUnboundAuthSessionUser).toHaveBeenCalledWith('auth-1')
   })
 
   it('stays generic for the refusals a person cannot act on', async () => {
@@ -67,6 +72,7 @@ describe('GET /auth/callback - a refused first login', () => {
       vi.mocked(bindProfileOnFirstLogin).mockResolvedValue({ refused })
       expect(locationOf(await call())).toBe('/login?error=signin')
     }
+    expect(cleanupUnboundAuthSessionUser).not.toHaveBeenCalled()
   })
 
   it('never records consent or announces an activation for a refusal', async () => {

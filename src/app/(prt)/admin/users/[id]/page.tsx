@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Profile } from '@/lib/auth/profile'
 import { requireCapability } from '@/lib/auth/require-role'
+import { getActorContext } from '@/lib/session/actor-context'
+import { isUuid } from '@/lib/validation/id'
 import { getProfileDetails, getProfileRole, listActiveProfilesByRoles } from '@/lib/services/users/directory'
 import { loadStudentSubjects, loadTutorRoster } from '@/lib/services/page-data/user-detail'
 import { canManageTarget } from '@/lib/services/users/admin-lifecycle'
@@ -27,6 +29,7 @@ export default async function UserDetailPage(props: {
 }) {
   const [{ id }, { error }] = await Promise.all([props.params, props.searchParams])
   const me = await requireCapability('manageUsers')
+  if (!isUuid(id)) notFound()
 
   // Authorize on the target's ROLE before loading any of its personal data.
   // manageUsers opens the page, but the tier rule decides WHOSE record you may see: a
@@ -36,9 +39,11 @@ export default async function UserDetailPage(props: {
   const role = await getProfileRole(id)
   if (!role || !(await canManageTarget(me, role))) notFound()
 
-  const [profile, flags] = await Promise.all([getProfileDetails(id), loadPersonaFlags(id)])
+  const [profile, flags, actorCtx] = await Promise.all([getProfileDetails(id), loadPersonaFlags(id), getActorContext()])
   if (!profile) notFound()
 
+  const canEditPermissions = actorCtx.capabilities.allowed.has('manageAdminTier') && id !== me.id
+  const canManageClasses = actorCtx.capabilities.allowed.has('manageClasses')
   const isStudent = flags.isStudent || profile.role === 'student'
   const isTeacher =
     flags.isTutor || flags.isMentor || flags.hasMentorAuthority || profile.role === 'tutor' || profile.role === 'mentor'
@@ -50,12 +55,10 @@ export default async function UserDetailPage(props: {
         <AlertBanner tone="warning">Couldn&apos;t complete that action - check the details and try again.</AlertBanner>
       )}
 
-      <DetailsCard profile={profile} isStudent={isStudent} />
+      <DetailsCard profile={profile} isStudent={isStudent} canEditPermissions={canEditPermissions} />
 
-      {/* The UI half of the service guard: an account that has signed in has no invite to
-          manage, so the panel is absent rather than present-and-refusing. The page has
-          already authorised this target, so the panel does not restate that gate. */}
-      {!profile.auth_user_id && (
+      {/* The UI half of the service guard: only pending unclaimed invites can reissue a setup code. */}
+      {!profile.auth_user_id && profile.status === 'pending' && (
         <SetupCodePanel
           id={id}
           email={profile.email}
@@ -65,7 +68,7 @@ export default async function UserDetailPage(props: {
         />
       )}
 
-      {isStudent && <StudentSubjects studentId={id} />}
+      {isStudent && canManageClasses && <StudentSubjects studentId={id} />}
       {isStudent && <StudentGuardians studentId={id} actor={me} />}
       {isTeacher && <TutorRoster tutorId={id} />}
     </main>

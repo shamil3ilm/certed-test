@@ -46,10 +46,10 @@ export function ForgotPasswordForm() {
   if (sent) {
     return (
       <div className="space-y-3">
-        <p className="rounded-lg border border-success-border bg-success-surface px-3 py-2 text-sm text-success-ink">
+        <AlertBanner tone="success">
           If an account exists for <strong>{email}</strong>, we&apos;ve sent a password-reset link. Check your inbox
           (and your spam folder).
-        </p>
+        </AlertBanner>
         <Link href="/login" className="btn btn-soft w-full">
           Back to sign in
         </Link>

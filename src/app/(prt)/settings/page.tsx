@@ -6,7 +6,7 @@ import { loadSettingsPageData, type SettingsSearchParams } from '@/lib/services/
 import { getProfileDetails } from '@/lib/services/users/directory'
 import { AlertBanner, PageHeader, Panel } from '@/lib/ui'
 import { ChangePasswordForm } from './ChangePasswordForm'
-import { Field, Input, SubmitButton } from '../form'
+import { Field, Input, PasswordInput, SubmitButton } from '../form'
 import { LocalTime } from '../LocalTime'
 import { ConfirmSubmit } from '../ConfirmSubmit'
 import {
@@ -28,8 +28,7 @@ export default async function SettingsPage(props: { searchParams: Promise<Settin
     getProfileDetails(me.id),
     loadPersonaFlags(me.id),
   ])
-  const isStaff =
-    flags.isTutor || flags.isMentor || flags.hasMentorAuthority || me.role === 'tutor' || me.role === 'mentor'
+  const showStaffDetails = !flags.isStudent && me.role !== 'student'
 
   return (
     <main className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-8">
@@ -77,9 +76,8 @@ export default async function SettingsPage(props: { searchParams: Promise<Settin
               <Input name="new_email" type="email" required autoComplete="email" placeholder="you@example.com" />
             </Field>
             <Field label="Current password" className="sm:col-span-2">
-              <Input
+              <PasswordInput
                 name="current_password"
-                type="password"
                 required
                 autoComplete="current-password"
                 placeholder="Confirm it's you"
@@ -112,7 +110,7 @@ export default async function SettingsPage(props: { searchParams: Promise<Settin
             <Field label="Date of birth">
               <Input name="date_of_birth" type="date" defaultValue={details?.date_of_birth ?? ''} />
             </Field>
-            {isStaff && (
+            {showStaffDetails && (
               <>
                 <Field label="Qualifications" className="sm:col-span-2">
                   <Input

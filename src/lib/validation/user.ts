@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isCalendarDate } from '@/lib/time/format'
 
 const roleSchema = z.enum(['admin', 'sub_admin', 'tutor', 'mentor', 'student'])
 
@@ -10,6 +11,14 @@ const roleSchema = z.enum(['admin', 'sub_admin', 'tutor', 'mentor', 'student'])
  * settings. We also reject a password built from the account's own email name.
  */
 const MIN_PASSWORD_LENGTH = 8
+export const SETUP_CODE_LENGTH = 8
+
+export const PASSWORD_POLICY_HINT =
+  'At least 8 characters with uppercase, lowercase, a number, and a special character.'
+
+export const REGISTER_PASSWORD_POLICY_HINT =
+  'At least 8 characters with uppercase, lowercase, a number, and a special character. Cannot contain your email name.'
+
 const passwordField = z
   .string()
   .min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters`)
@@ -31,10 +40,7 @@ export function passwordAvoidsEmail(password: string, email: string): boolean {
 /** Optional trimmed free text with a length cap - the person-detail fields. */
 const optText = (max: number) => z.string().trim().max(max).optional()
 /** A calendar date as YYYY-MM-DD, or absent. */
-const optDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a valid date')
-  .optional()
+const optDate = z.string().refine(isCalendarDate, 'Use a valid date').optional()
 
 /**
  * Adding a user captures identity + the details an admin/sub-admin owns. Country
@@ -44,8 +50,8 @@ const optDate = z
  */
 export const addUserSchema = z
   .object({
-    email: z.string().email(),
-    full_name: z.string().min(1).max(120).optional(),
+    email: z.string().trim().email(),
+    full_name: z.string().trim().min(1).max(120).optional(),
     role: roleSchema,
     class_level: optText(40), // grade, e.g. "Grade 10"
     country: optText(60),
@@ -80,25 +86,27 @@ export type AddUserInput = z.infer<typeof addUserSchema>
 const nullableText = (max: number) => z.string().trim().max(max).nullable().optional()
 
 export const editUserSchema = z.object({
-  full_name: z.string().max(120).nullable().optional(),
+  full_name: z.string().trim().max(120).nullable().optional(),
   class_level: nullableText(40),
   country: nullableText(60),
   phone: nullableText(30),
   guardian_name: nullableText(120),
   guardian_phone: nullableText(30),
-  joined_on: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a valid date')
-    .nullable()
-    .optional(),
+  joined_on: z.string().refine(isCalendarDate, 'Use a valid date').nullable().optional(),
 })
 export type EditUserInput = z.infer<typeof editUserSchema>
 
 /** Self-registration: allowlisted email + admin-issued setup code + new password. */
 export const registerSchema = z
   .object({
-    email: z.string().email(),
-    code: z.string().trim().min(1).max(40),
+    email: z.string().trim().email('Enter a valid email address').max(200),
+    code: z
+      .string()
+      .trim()
+      .min(1, 'Enter your setup code')
+      .refine((v) => v.length === 0 || v.length === SETUP_CODE_LENGTH, {
+        message: `Setup code must be ${SETUP_CODE_LENGTH} characters`,
+      }),
     password: passwordField,
     /** The registrant ticked the policy box. Required of EVERYONE; for a minor the same tick
      *  carries the guardian attestation, which is why the server - not the form - decides
@@ -110,6 +118,45 @@ export const registerSchema = z
     path: ['password'],
   })
 export type RegisterInput = z.infer<typeof registerSchema>
+
+/**
+ * Turn register/password Zod issues into specific, field-aware feedback so the
+ * user knows whether their email, setup code, confirmation, or which password rules failed.
+ */
+export function formatPasswordFormValidationError(error: z.ZodError, fallback: string): string {
+  const parts: string[] = []
+  const passwordIssues: string[] = []
+  const seen = new Set<string>()
+
+  for (const issue of error.issues) {
+    const field = issue.path[0]
+    if (field === 'password') {
+      if (!seen.has(issue.message)) {
+        seen.add(issue.message)
+        passwordIssues.push(issue.message)
+      }
+      continue
+    }
+    const text = issue.message.endsWith('.') ? issue.message : `${issue.message}.`
+    if (!seen.has(text)) {
+      seen.add(text)
+      parts.push(text)
+    }
+  }
+
+  if (passwordIssues.length === 1 && passwordIssues[0].toLowerCase().startsWith('password')) {
+    parts.push(passwordIssues[0].endsWith('.') ? passwordIssues[0] : `${passwordIssues[0]}.`)
+  } else if (passwordIssues.length > 0) {
+    const formatted = passwordIssues.map((msg) => msg.charAt(0).toLowerCase() + msg.slice(1))
+    parts.push(`Password: ${formatted.join(', ')}.`)
+  }
+
+  return parts.join(' ') || fallback
+}
+
+export function formatRegisterValidationError(error: z.ZodError): string {
+  return formatPasswordFormValidationError(error, 'Check your email, setup code, and password.')
+}
 
 /** Self-service profile edit (settings page): name only - class/grade is admin-controlled. */
 export const updateProfileSchema = z.object({
@@ -136,7 +183,15 @@ export const changeEmailSchema = z.object({
   current_password: z.string().min(1, 'Enter your current password.'),
 })
 
-/** Self-service password change - same length floor as registerSchema's password. */
+/** Email-link password reset: no current password exists yet. */
+export const resetPasswordSchema = z
+  .object({
+    password: passwordField,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { message: 'Passwords do not match', path: ['confirm'] })
+
+/** Self-service password change - same strength rules as resetPasswordSchema plus re-auth. */
 export const changePasswordSchema = z
   .object({
     password: passwordField,
