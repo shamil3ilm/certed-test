@@ -59,12 +59,14 @@ export async function selectNewestForClasses(
   const global = supabase
     .from('announcements')
     .select('*')
+    .eq('status', 'active')
     .is('class_id', null)
     .order('created_at', { ascending: false })
     .limit(1)
   const forClasses = supabase
     .from('announcements')
     .select('*')
+    .eq('status', 'active')
     .in('class_id', classIds)
     .order('created_at', { ascending: false })
     .limit(1)

@@ -4,6 +4,7 @@ import { getActorContext } from '@/lib/session/actor-context'
 import { isStudentReportType, renderStudentReport } from '@/lib/reports/render'
 import { logError } from '@/lib/observability/log'
 import { rateLimit } from '@/lib/security/rate-limit'
+import { isUuid } from '@/lib/validation/id'
 
 // A PDF render spins up headless Chromium (the HTML/print variant does not), so
 // pin the Node runtime + generous timeout, matching the other document routes.
@@ -12,8 +13,8 @@ export const maxDuration = 60
 
 export async function GET(req: Request, ctx: { params: Promise<{ type: string; studentId: string }> }) {
   const { type, studentId } = await ctx.params
-  // Narrow `type` once here so it carries StudentReportType to renderStudentReport.
-  if (!isStudentReportType(type)) return notFoundText()
+  // Narrow `type` and `studentId` once here before running auth/DB work.
+  if (!isStudentReportType(type) || !isUuid(studentId)) return notFoundText()
 
   let actor
   let me

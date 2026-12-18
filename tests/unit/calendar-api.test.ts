@@ -47,7 +47,7 @@ const listAssignments = vi.fn(async (..._a: any[]) => [
     title: 'HW 1',
     due_date: '2026-07-12T18:30:00.000Z',
     status: 'active',
-    type: 'assignment',
+    type: 'homework',
   },
 ])
 vi.mock('@/lib/services/assignments', () => ({ listAssignments: (opts?: unknown) => listAssignments(opts) }))

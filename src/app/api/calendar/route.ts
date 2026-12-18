@@ -10,9 +10,8 @@ import { listHeldSessionsInRange } from '@/lib/services/held-sessions'
 import { listMyRemindersInRange } from '@/lib/services/reminders'
 import { getClassStudentLabels } from '@/lib/services/enrollments'
 import { expandSlots, zonedDayStartMs, nextCalendarDate, type ExpandableSlot } from '@/lib/time/expand-slots'
+import { isCalendarDate } from '@/lib/time/format'
 import { mergeCalendar } from '@/lib/calendar/merge'
-
-const isoDate = /^\d{4}-\d{2}-\d{2}$/
 
 export async function GET(request: Request) {
   let actor
@@ -25,10 +24,10 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const from = url.searchParams.get('from')
   const to = url.searchParams.get('to')
-  if (!from || !to || !isoDate.test(from) || !isoDate.test(to)) {
+  if (!from || !to || !isCalendarDate(from) || !isCalendarDate(to)) {
     return fail('from/to required (YYYY-MM-DD)', 400, ERROR_CODES.invalidInput)
   }
-  if (to <= from) return fail('to must be after from', 400, ERROR_CODES.invalidInput)
+  if (to < from) return fail('to must not be before from', 400, ERROR_CODES.invalidInput)
   if ((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 > 400) {
     return fail('date range too wide', 400, ERROR_CODES.invalidInput)
   }
@@ -80,7 +79,14 @@ export async function GET(request: Request) {
         const ms = Date.parse(a.due_date)
         return ms >= windowStartMs && ms < windowEndMs
       })
-      .map((a) => ({ id: a.id, title: a.title, due_date: a.due_date, class_id: a.class_id, type: a.type }))
+      .map((a) => ({
+        id: a.id,
+        title: a.title,
+        due_date: a.due_date,
+        ends_at: a.ends_at,
+        class_id: a.class_id,
+        type: a.type,
+      }))
 
     // Scheduled meet links whose start falls in the window (RLS already scoped the
     // list to what this actor may see). Unscheduled/always-available links have no

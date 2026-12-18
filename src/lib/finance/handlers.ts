@@ -9,7 +9,9 @@ import {
   notFoundText,
   textFail,
   tooManyRequests,
+  tooManyRequestsText,
 } from '@/lib/api/response'
+import { logError } from '@/lib/observability/log'
 import { requireActiveProfileApi, requireCapabilityApi, requireRoleApi } from '@/lib/auth/require-role'
 import { ValidationError } from '@/lib/errors'
 import { issueDocFromApiInput } from '@/lib/finance/issue'
@@ -34,7 +36,7 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
  *  self-set display name like `=HYPERLINK(...)` must be prefixed with a quote. */
 function csv(s: string): string {
   const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s
-  return /[",\n]/.test(guarded) ? `"${guarded.replace(/"/g, '""')}"` : guarded
+  return /[",\r\n]/.test(guarded) ? `"${guarded.replace(/"/g, '""')}"` : guarded
 }
 
 // STRUCTURAL admin-only exception (deliberate, not override-grantable): issuing
@@ -58,6 +60,7 @@ export function issueHandler(kind: FinanceKind) {
       return ok(await issueDocFromApiInput(kind, await req.json().catch(() => null), me.id))
     } catch (e) {
       if (e instanceof ValidationError) return invalidInput(e.message)
+      logError(`finance.${kind}.issue`, e)
       // Don't surface the raw Postgres/repo error text to the client - it leaks
       // internal schema/constraint detail even to an admin.
       return fail('Could not issue the document. Please check the details and try again.', 500)
@@ -92,7 +95,9 @@ export function draftHandler(kind: FinanceKind) {
 
     try {
       return ok(await buildBillingDraft(me.id, kind, party, month))
-    } catch {
+    } catch (e) {
+      if (e instanceof ValidationError) return invalidInput(e.message)
+      logError(`finance.${kind}.draft`, e)
       // Same rule as the issue handler: never hand the client raw repo/Postgres text.
       return fail('Could not build the draft. Please try again in a moment.', 500)
     }
@@ -118,6 +123,7 @@ export function voidHandler(kind: FinanceKind) {
       return ok({ voided: true })
     } catch (e) {
       if (e instanceof ValidationError) return invalidInput(e.message)
+      logError(`finance.${kind}.void`, e)
       return fail('Could not void the document. Please try again.', 500)
     }
   }
@@ -144,6 +150,7 @@ export function pdfHandler(kind: FinanceKind) {
       doc = await resolveDocForViewer(kind, validateFinanceDocId((await ctx.params).id), { id: me.id, role: me.role })
     } catch (e) {
       if (e instanceof ValidationError) return notFoundText()
+      logError(`finance.${kind}.pdfResolve`, e)
       return textFail('Could not generate the document. Please try again in a moment.', 502)
     }
     if (!doc) return notFoundText()
@@ -174,12 +181,13 @@ export function pdfHandler(kind: FinanceKind) {
     // Only an actual render is worth throttling - a 304 above costs no Chromium, so
     // cache revalidations don't burn the per-user render budget.
     const rl = rateLimit(`pdf:${me.id}`, { limit: 20, windowMs: 60 * 1000 })
-    if (!rl.ok) return tooManyRequests(TOO_MANY_REQUESTS_MESSAGE, rl.retryAfterSec)
+    if (!rl.ok) return tooManyRequestsText(undefined, rl.retryAfterSec)
 
     let pdf
     try {
       pdf = await renderResolvedDocPdf(kind, doc)
-    } catch {
+    } catch (e) {
+      logError(`finance.${kind}.pdfRender`, e, { docId: doc.id })
       return textFail('Could not generate the document. Please try again in a moment.', 502)
     }
     return new Response(new Uint8Array(pdf), {
@@ -205,14 +213,16 @@ export function exportHandler(kind: FinanceKind) {
       return authTextFail(e)
     }
     const rl = rateLimit(`finance-export:${me.id}`, { limit: 10, windowMs: 60 * 1000 })
-    if (!rl.ok) return tooManyRequests(TOO_MANY_REQUESTS_MESSAGE, rl.retryAfterSec)
+    if (!rl.ok) return tooManyRequestsText(undefined, rl.retryAfterSec)
     let rows
     try {
       rows = await listAllDocs(kind)
-    } catch {
+      await auditPrivilegedAction(me, `${kind}.export`, kind, null)
+    } catch (e) {
+      logError(`finance.${kind}.export`, e)
       // Match the issue/void/pdf handlers: a query error returns a clean message,
       // never a bare unhandled 500 with internal detail.
-      return fail('Could not export the documents. Please try again in a moment.', 500)
+      return textFail('Could not export the documents. Please try again in a moment.', 500)
     }
     const isReceipt = kind === 'receipt'
     const party = isReceipt ? 'student' : 'tutor'
@@ -230,7 +240,6 @@ export function exportHandler(kind: FinanceKind) {
       cols.push(csv(r.issue_date), csv(r.currency), r.subtotal, r.discount ?? '', r.total, r.voided)
       return cols.join(',')
     })
-    await auditPrivilegedAction(me, `${kind}.export`, kind, null)
     return new Response([header.join(','), ...body].join('\n'), {
       headers: {
         'Content-Type': 'text/csv',

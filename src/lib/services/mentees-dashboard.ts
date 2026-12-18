@@ -78,6 +78,7 @@ function computeMenteeSignals(input: {
   const overdue: MenteeWorkItem[] = []
   const dueSoon: MenteeWorkItem[] = []
   for (const assignment of input.assignments) {
+    if (assignment.expects_submission === false) continue
     if (input.submittedAssignmentIds.has(assignment.id)) continue
     const due = Date.parse(assignment.due_date)
     const item: MenteeWorkItem = {

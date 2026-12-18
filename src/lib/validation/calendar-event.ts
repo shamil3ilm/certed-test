@@ -12,7 +12,7 @@ const calendarEventKind = z.enum(['event', 'holiday', 'cancellation', 'reschedul
 
 export const createEventSchema = z
   .object({
-    title: z.string().min(1).max(200),
+    title: z.string().trim().min(1).max(200),
     description: z.string().max(5000).optional(),
     event_date: isoDate,
     start_time: hhmm.optional(),
@@ -26,7 +26,7 @@ export const createEventSchema = z
 
 export const updateEventSchema = z
   .object({
-    title: z.string().min(1).max(200),
+    title: z.string().trim().min(1).max(200),
     description: z.string().max(5000).nullable(),
     event_date: isoDate,
     start_time: hhmm.nullable(),

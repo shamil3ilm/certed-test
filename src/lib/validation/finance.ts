@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { SUPPORTED_CURRENCIES, computeTotals } from '@/lib/money'
 
 const lineSchema = z.object({
-  subject: z.string().min(1).max(120),
+  subject: z.string().trim().min(1).max(120),
   // Bounds kept well inside numeric(16,3): 1000h x 1,000,000/h = 1e9 per line,
   // x 50 lines = 5e10, far under the column's ~1e13 ceiling.
   hours: z.number().positive().max(1000),

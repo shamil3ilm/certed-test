@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Field, Input, Select, Textarea } from '../../form'
 import { useUI } from '../../Providers'
-import { CARD, cx } from '@/lib/ui'
+import { AlertBanner, CARD, cx } from '@/lib/ui'
 import { createAnnouncementReturningId, createMeetPost } from './stream-actions'
 
 /** Extensions the server accepts (see lib/attachments/validation). Pre-filters the
@@ -198,11 +198,7 @@ export function StreamComposer({ courseId, isAdmin }: { courseId: string; isAdmi
         </div>
       </details>
 
-      {error && (
-        <p role="alert" className="text-sm text-danger-ink">
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner tone="warning">{error}</AlertBanner>}
       <button type="submit" disabled={isPending} className="btn btn-primary">
         {isPending ? 'Posting...' : 'Post'}
       </button>

@@ -216,7 +216,10 @@ export async function saveSessionTimes(actor: Profile, input: SaveSessionActionI
   const hasExistingRecordedTimes = Boolean(before && before.actual_start && before.actual_end)
   const isChangingRecordedTimes =
     hasExistingRecordedTimes &&
-    (window.start !== before!.actual_start || window.end !== before!.actual_end || kind !== kindOf(before!))
+    (window.start !== before!.actual_start ||
+      window.end !== before!.actual_end ||
+      kind !== kindOf(before!) ||
+      tutorId !== (before!.tutor_id ?? null))
 
   if (isChangingRecordedTimes) {
     const { isAdmin, isSubAdmin, hasMentorAuthority } = await loadPersonaFlags(actor.id)

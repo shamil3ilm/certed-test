@@ -1,5 +1,5 @@
 import type { Profile } from '@/lib/auth/profile'
-import { canManageClass } from '@/lib/permission'
+import { canManageClass, canWriteClass } from '@/lib/permission'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { getClassMembers, mentorsByStudent, type ClassMember, type MentorContact } from '@/lib/services/classes'
 import { listActiveByRole, listActiveTeacherCandidates } from '@/lib/services/users'
@@ -10,6 +10,7 @@ type ClassPeopleMember = ClassMember & {
 
 type ClassPeopleViewData = {
   canManage: boolean
+  canWrite: boolean
   isAdmin: boolean
   tutors: ClassPeopleMember[]
   students: ClassPeopleMember[]
@@ -38,13 +39,14 @@ export async function loadClassPeopleViewData(
   enrolSearch?: string,
 ): Promise<ClassPeopleViewData> {
   const [{ isAdmin }, canManage] = await Promise.all([loadPersonaFlags(me.id), canManageClass(me, courseId)])
+  const canWrite = canManage ? await canWriteClass(me, courseId) : false
   const { tutors, students } = await getClassMembers(courseId)
   const trimmedSearch = enrolSearch?.trim() ?? ''
 
   const [mentorMap, allTutors, allStudents, myMentorMap] = await Promise.all([
     canManage ? mentorsByStudent(students.map((s) => s.id)) : Promise.resolve(new Map<string, MentorContact[]>()),
     isAdmin ? listActiveTeacherCandidates() : Promise.resolve([] as { id: string; name: string }[]),
-    canManage
+    canWrite
       ? listActiveByRole('student', { search: trimmedSearch, limit: STUDENT_PICKER_LIMIT })
       : Promise.resolve([] as { id: string; name: string }[]),
     !canManage ? mentorsByStudent([me.id]) : Promise.resolve(new Map<string, MentorContact[]>()),
@@ -55,6 +57,7 @@ export async function loadClassPeopleViewData(
 
   return {
     canManage,
+    canWrite,
     isAdmin,
     tutors: tutors.map((t) => ({ ...t })),
     students: students.map((s) => ({

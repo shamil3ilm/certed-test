@@ -148,7 +148,12 @@ export async function getMenteeOverview(
 
   const now = Date.now()
   const overdue: MenteeOverdue[] = assignments
-    .filter((assignment: AssignmentBrief) => Date.parse(assignment.due_date) < now && !submittedIds.has(assignment.id))
+    .filter(
+      (assignment: AssignmentBrief) =>
+        assignment.expects_submission !== false &&
+        Date.parse(assignment.due_date) < now &&
+        !submittedIds.has(assignment.id),
+    )
     .sort((left, right) => (left.due_date < right.due_date ? 1 : -1))
     .map((assignment) => ({
       assignmentId: assignment.id,

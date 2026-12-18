@@ -57,7 +57,14 @@ export type MergeInput = {
     slot_id?: string | null
     description?: string | null
   }>
-  assignments: Array<{ id: string; title: string; due_date: string; class_id: string; type: AssignmentType }>
+  assignments: Array<{
+    id: string
+    title: string
+    due_date: string
+    ends_at?: string | null
+    class_id: string
+    type: AssignmentType
+  }>
   /** Scheduled meet links (scheduled_at already an absolute UTC instant). */
   meets?: Array<{ id: string; title: string; scheduled_at: string; class_id: string | null; url?: string | null }>
   /** Sessions recorded in the window - what actually happened, as against the timetable's plan. */
@@ -178,7 +185,7 @@ export function mergeCalendar(input: MergeInput): CalendarItem[] {
       title: held ? `${named} · held` : named,
       held: held || undefined,
       start: a.due_date, // already an absolute UTC instant
-      end: null,
+      end: a.ends_at ?? null,
       allDay: false,
       classId: a.class_id,
       kind: isExam ? 'exam' : 'assignment',

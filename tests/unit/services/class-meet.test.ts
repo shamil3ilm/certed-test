@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/data/capability-overrides', () => ({ selectActiveGlobalOverrides: vi.fn(async () => []) }))
+vi.mock('@/lib/auth/class-scope', () => ({
+  teachesClass: vi.fn(async () => false),
+  teachesClassWrite: vi.fn(async () => false),
+}))
 vi.mock('@/lib/permission/personas', () => ({
   loadActivePersonas: vi.fn(),
   hasPersona: vi.fn(),

@@ -23,27 +23,33 @@ export async function GradeTrajectoryWidget({ me }: { me: Profile }) {
 
   return (
     <Panel title="Grades">
-      {t.average == null ? (
+      {t.average == null && !latest ? (
         <p className="text-sm text-slate-600">No grades yet.</p>
       ) : (
         <>
-          <div className="flex items-baseline gap-2">
-            <p className="text-3xl font-bold text-slate-800">{t.average}%</p>
-            {t.direction === 'up' && (
-              <span className="text-xs font-medium text-success-ink">&#9650; {Math.abs(t.delta ?? 0)} pts</span>
-            )}
-            {t.direction === 'down' && (
-              <span className="text-xs font-medium text-danger-ink">&#9660; {Math.abs(t.delta ?? 0)} pts</span>
-            )}
-            {t.direction === 'flat' && <span className="text-xs font-medium text-slate-600">steady</span>}
-          </div>
-          <p className="mt-0.5 text-xs text-slate-600">
-            weighted average across {t.gradedCount} graded {t.gradedCount === 1 ? 'item' : 'items'}
-          </p>
-          {t.points.length >= 2 && (
-            <div className="mt-3">
-              <LineChart data={t.points} format={(n) => `${n}%`} />
-            </div>
+          {t.average != null ? (
+            <>
+              <div className="flex items-baseline gap-2">
+                <p className="text-3xl font-bold text-slate-800">{t.average}%</p>
+                {t.direction === 'up' && (
+                  <span className="text-xs font-medium text-success-ink">&#9650; {Math.abs(t.delta ?? 0)} pts</span>
+                )}
+                {t.direction === 'down' && (
+                  <span className="text-xs font-medium text-danger-ink">&#9660; {Math.abs(t.delta ?? 0)} pts</span>
+                )}
+                {t.direction === 'flat' && <span className="text-xs font-medium text-slate-600">steady</span>}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-600">
+                weighted average across {t.gradedCount} graded {t.gradedCount === 1 ? 'item' : 'items'}
+              </p>
+              {t.points.length >= 2 && (
+                <div className="mt-3">
+                  <LineChart data={t.points} format={(n) => `${n}%`} />
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-xs text-slate-600">Percentage average appears once graded work has max marks.</p>
           )}
           {latest && (
             <Link href={feedbackHref} className="group mt-3 block border-t border-slate-100 pt-2">
@@ -116,7 +122,10 @@ export async function DueWorkWidget({
   ])
   const submittedIds = new Set(mySubs.map((submission) => submission.assignment_id))
   const due = assignments
-    .filter((assignment) => assignment.status === 'active' && !submittedIds.has(assignment.id))
+    .filter(
+      (assignment) =>
+        assignment.status === 'active' && assignment.expects_submission !== false && !submittedIds.has(assignment.id),
+    )
     .sort((a, b) => (a.due_date < b.due_date ? -1 : 1))
 
   return (

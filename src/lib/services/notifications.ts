@@ -108,10 +108,12 @@ async function withoutMuted(ids: string[], input: NotifyInput): Promise<string[]
 async function deliverEmailNotifications(profileIds: string[], input: NotifyInput): Promise<void> {
   if (!emailEnabled()) return
   const profiles = await getProfilesByIds(profileIds)
-  const link = input.link ? `${process.env.NEXT_PUBLIC_APP_URL ?? ''}${input.link}` : null
-  const html =
-    `<p>${escapeHtml(input.body ?? input.title)}</p>` +
-    (link ? `<p><a href="${escapeHtml(link)}">Open in Cert-Ed</a></p>` : '')
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/+$/, '')
+  const link = input.link && appUrl ? `${appUrl}${input.link}` : null
+  const bodyHtml = input.body
+    ? `<p><strong>${escapeHtml(input.title)}</strong></p><p>${escapeHtml(input.body)}</p>`
+    : `<p>${escapeHtml(input.title)}</p>`
+  const html = bodyHtml + (link ? `<p><a href="${escapeHtml(link)}">Open in Cert-Ed</a></p>` : '')
   const emails = [...profiles.values()].map((p) => p.email).filter((e): e is string => !!e)
   // Queue one rendered row per recipient instead of awaiting N Resend calls on the
   // request path, so a many-recipient announcement never blocks it. The drain route

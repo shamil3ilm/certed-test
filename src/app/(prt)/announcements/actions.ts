@@ -89,6 +89,9 @@ export async function editAnnouncementAction(formData: FormData) {
       id: formData.get('id'),
       title: formData.get('title'),
       message: formData.get('message'),
+      attachments: formData.get('attachments'),
+      publish_at: formData.get('publish_at'),
+      expires_at: formData.get('expires_at'),
     })
   } catch (error) {
     if (error instanceof ServiceError) redirect(announcementErrorUrl(formData))

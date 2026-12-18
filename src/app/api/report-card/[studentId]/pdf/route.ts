@@ -3,6 +3,8 @@ import { assertActiveProfile } from '@/lib/auth/guards'
 import { getActorContext } from '@/lib/session/actor-context'
 import { renderReportCardPdf } from '@/lib/report-card/render'
 import { rateLimit } from '@/lib/security/rate-limit'
+import { logError } from '@/lib/observability/log'
+import { isUuid } from '@/lib/validation/id'
 
 // Headless-Chromium render: pin the Node runtime + generous timeout so a cold
 // start can't 504 (same as the finance PDFs).
@@ -26,12 +28,16 @@ export async function GET(_req: Request, ctx: { params: Promise<{ studentId: str
   const rl = rateLimit(`report-card:${me.id}`, { limit: 20, windowMs: 60 * 1000 })
   if (!rl.ok) return tooManyRequestsText(undefined, rl.retryAfterSec)
 
+  const { studentId } = await ctx.params
+  if (!isUuid(studentId)) return notFoundText()
+
   let out
   try {
-    out = await renderReportCardPdf(actor, (await ctx.params).studentId)
-  } catch {
+    out = await renderReportCardPdf(actor, studentId)
+  } catch (error) {
     // A headless-Chromium failure (cold start / OOM / timeout) or a DB read error -
     // return a clean message rather than a bare 500.
+    logError('report-card.pdf', error, { studentId })
     return textFail('Could not generate the report card. Please try again in a moment.', 502)
   }
 

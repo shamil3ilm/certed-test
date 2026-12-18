@@ -36,7 +36,8 @@ export function buildContentSecurityPolicy(nonce: string | null): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.supabase.co https://accounts.google.com https://apis.google.com",
+    "connect-src 'self' https://*.supabase.co https://accounts.google.com https://apis.google.com" +
+      (process.env.NEXT_PUBLIC_SENTRY_DSN ? ' https://*.ingest.sentry.io https://*.sentry.io' : ''),
     'frame-src https://accounts.google.com https://content.googleapis.com https://docs.google.com https://drive.google.com',
     "object-src 'none'",
     "base-uri 'self'",

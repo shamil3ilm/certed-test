@@ -78,7 +78,7 @@ export function Gradecard({ marks }: { marks: GradecardMark[] }) {
       <StatGrid cols={3}>
         <StatCard
           label="Average"
-          value={average == null ? '-' : `${Math.round(average)}%`}
+          value={average == null ? '-' : `${Math.round(average * 10) / 10}%`}
           tone="primary"
           sub="of shown grades"
         />

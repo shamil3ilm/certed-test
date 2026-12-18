@@ -164,7 +164,7 @@ export async function SubmissionsToReviewWidget({
   const gradingClassIds = [
     ...new Set(ungraded.map((submission) => classIdByAssignment.get(submission.assignment_id)).filter(Boolean)),
   ]
-  const reviewHref = gradingClassIds.length === 1 ? `/classroom/${gradingClassIds[0]}/grading` : '/classroom'
+  const reviewHref = gradingClassIds.length === 1 ? `/classroom/${gradingClassIds[0]}/grading` : '/grading'
 
   return (
     <Panel title="Submissions to review">

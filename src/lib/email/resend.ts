@@ -1,16 +1,22 @@
 import 'server-only'
 import { Resend } from 'resend'
+import { isMock } from '@/lib/mock/env'
 import { logError } from '@/lib/observability/log'
 
 /**
- * Transactional email via Resend. OFF by default: it sends only when the opt-in
- * flag, the API key, and a verified From address are ALL set, so the rest of the
- * notification pipeline stays email-ready without a provider. Every
- * send is best-effort - it logs and returns false on failure, never throws, since
- * the callers are non-critical notification side effects.
+ * Transactional email via Resend. OFF by default: it sends only when not in mock
+ * mode and the opt-in flag, the API key, and a verified From address are ALL set,
+ * so the rest of the notification pipeline stays email-ready without a provider.
+ * Every send is best-effort - it logs and returns false on failure, never throws,
+ * since the callers are non-critical notification side effects.
  */
 export function emailEnabled(): boolean {
-  return process.env.EMAIL_NOTIFICATIONS_ENABLED === 'true' && !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM
+  return (
+    !isMock() &&
+    process.env.EMAIL_NOTIFICATIONS_ENABLED === 'true' &&
+    !!process.env.RESEND_API_KEY &&
+    !!process.env.EMAIL_FROM
+  )
 }
 
 let client: Resend | null = null

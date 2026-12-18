@@ -14,10 +14,11 @@ export async function updateStudentJoinAction(formData: FormData): Promise<Actio
   const me = await requireCapability('viewMentees')
   const classId = String(formData.get('class_id') ?? '')
   const sessionDate = String(formData.get('session_date') ?? '')
+  const sessionId = String(formData.get('session_id') ?? '').trim() || undefined
   const joinRaw = String(formData.get('join_at') ?? '')
   if (!classId || !sessionDate) return actionFail('Missing class or date.')
   try {
-    await updateStudentJoinTime(me, { classId, sessionDate, joinAt: joinRaw || null })
+    await updateStudentJoinTime(me, { classId, sessionDate, sessionId, joinAt: joinRaw || null })
     revalidatePath('/session-timings')
     return actionOk({ ok: true })
   } catch (e) {

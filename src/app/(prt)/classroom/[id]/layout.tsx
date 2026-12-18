@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { requireClassAccess } from '../access'
 import { getActorContext } from '@/lib/session/actor-context'
-import { canManageClass } from '@/lib/permission'
+import { canWriteClass } from '@/lib/permission/class-write'
 import { BackLink, PageHeader } from '@/lib/ui'
 import { classHeader, classIdentityFor } from '@/lib/services/classes/class-identity'
 import { ClassTabs } from './ClassTabs'
@@ -14,11 +14,11 @@ export default async function ClassLayout(props: { params: Promise<{ id: string 
 
   const { course, me } = await requireClassAccess(params.id)
   const actor = await getActorContext()
-  // Grading is a manager-only surface: gate the tab on the SAME per-class authority
-  // the grade actions enforce (canManageClass), not the global viewGrading capability -
-  // otherwise a user who grades class Y but only attends class X as a student would be
-  // shown a Grading tab on X.
-  const canGrade = actor.capabilities.allowed.has('viewGrading') && (await canManageClass(me, course.id))
+  // Grading is a writer-only surface: gate the tab on the SAME per-class authority
+  // the grade actions enforce (canWriteClass), not the global viewGrading capability or
+  // read/oversight access (canManageClass) - otherwise a user who grades class Y but
+  // only attends or mentors class X would be shown a Grading tab on X.
+  const canGrade = actor.capabilities.allowed.has('viewGrading') && (await canWriteClass(me, course.id))
 
   // Who and what this class is for, resolved live, plus the student's other subjects this
   // viewer can open. Null only when there is no single student to lead with.

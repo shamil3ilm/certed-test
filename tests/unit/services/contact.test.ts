@@ -25,7 +25,7 @@ describe('relayContactSubmission', () => {
       success: false,
       status: 503,
       error: 'Sorry, the contact form is temporarily unavailable. Please try again later or email us directly.',
-      code: ERROR_CODES.internalError,
+      code: ERROR_CODES.serviceUnavailable,
     })
   })
 
@@ -41,6 +41,25 @@ describe('relayContactSubmission', () => {
         { scriptUrl: 'https://example.com', fetchImpl, timeoutMs: 5000 },
       ),
     ).resolves.toEqual({ success: true })
+  })
+
+  it('returns an internal error when the relay returns non-JSON 200 HTML', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      text: async () => '<html>Sign in to Google</html>',
+    })) as any
+
+    await expect(
+      relayContactSubmission(
+        { name: 'Asha', email: 'asha@test.com', phone: '', message: 'Hello' },
+        { scriptUrl: 'https://example.com', fetchImpl },
+      ),
+    ).resolves.toEqual({
+      success: false,
+      status: 500,
+      error: 'Internal Server Error',
+      code: ERROR_CODES.internalError,
+    })
   })
 
   it('returns an internal error when the relay request fails', async () => {

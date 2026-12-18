@@ -48,7 +48,7 @@ export default async function ClassStreamPage(props: {
 
   return (
     <div className="space-y-8">
-      {searchParams?.error === '1' && (
+      {(searchParams?.error === '1' || searchParams?.error === 'announcement') && (
         <AlertBanner>That change couldn&apos;t be saved. Please check the details and try again.</AlertBanner>
       )}
 
@@ -81,7 +81,7 @@ export default async function ClassStreamPage(props: {
             initialComments={meet.commentsByMeet}
             me={{ id: me.id, email: me.email, full_name: me.full_name, role: me.role }}
             classes={meet.classList}
-            canManage={meet.canManage}
+            canManage={meet.canManageContent}
             isAdmin={meet.isAdmin}
             now={now}
           />
@@ -229,7 +229,7 @@ export default async function ClassStreamPage(props: {
         />
       </section>
 
-      {data.canManage && (
+      {data.canWrite && (
         <ArchivedList
           count={data.archivedAnnouncements.length + meet.archivedMeetLinks.length}
           singularLabel="archived item"

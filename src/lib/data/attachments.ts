@@ -136,6 +136,8 @@ export async function selectStalePendingAttachmentIds(olderThanIso: string): Pro
   return (data ?? []).map((row) => row.id as string)
 }
 
+const ID_CHUNK_SIZE = 100
+
 /**
  * Bulk `pending -> failed` for the stale ids. The `status = 'pending'` guard makes
  * it a no-op on any row a concurrent upload flipped to active in the meantime.
@@ -143,8 +145,15 @@ export async function selectStalePendingAttachmentIds(olderThanIso: string): Pro
 export async function markAttachmentsFailed(ids: string[]): Promise<void> {
   if (ids.length === 0) return
   const admin = createAdminClient()
-  const { error } = await admin.from('attachments').update({ status: 'failed' }).in('id', ids).eq('status', 'pending')
-  if (error) throw new Error(`attachments.markFailed(bulk): ${error.message}`)
+  for (let i = 0; i < ids.length; i += ID_CHUNK_SIZE) {
+    const chunk = ids.slice(i, i + ID_CHUNK_SIZE)
+    const { error } = await admin
+      .from('attachments')
+      .update({ status: 'failed' })
+      .in('id', chunk)
+      .eq('status', 'pending')
+    if (error) throw new Error(`attachments.markFailed(bulk): ${error.message}`)
+  }
 }
 
 /** Count of attachments stuck in `failed` - a rising number means the custodial
@@ -167,9 +176,18 @@ export async function countFailedAttachments(): Promise<number> {
 export async function selectLiveAttachmentIds(ids: string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set()
   const admin = createAdminClient()
-  const { data, error } = await admin.from('attachments').select('id').in('id', ids).in('status', ['active', 'pending'])
-  if (error) throw new Error(`attachments.selectLive: ${error.message}`)
-  return new Set((data ?? []).map((row) => row.id as string))
+  const live = new Set<string>()
+  for (let i = 0; i < ids.length; i += ID_CHUNK_SIZE) {
+    const chunk = ids.slice(i, i + ID_CHUNK_SIZE)
+    const { data, error } = await admin
+      .from('attachments')
+      .select('id')
+      .in('id', chunk)
+      .in('status', ['active', 'pending'])
+    if (error) throw new Error(`attachments.selectLive: ${error.message}`)
+    for (const row of data ?? []) live.add(row.id as string)
+  }
+  return live
 }
 
 /**

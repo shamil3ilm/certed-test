@@ -24,9 +24,7 @@ const input: MergeInput = {
       kind: 'event',
     },
   ],
-  assignments: [
-    { id: 'a-1', title: 'HW 1', due_date: '2026-07-12T18:30:00.000Z', class_id: 'c-1', type: 'assignment' },
-  ],
+  assignments: [{ id: 'a-1', title: 'HW 1', due_date: '2026-07-12T18:30:00.000Z', class_id: 'c-1', type: 'homework' }],
   meets: [],
   anchorTz: 'Asia/Kolkata',
 }

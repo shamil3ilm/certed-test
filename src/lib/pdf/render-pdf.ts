@@ -23,7 +23,7 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
         const pdf = await page.pdf({ format: 'A4', printBackground: true })
         return Buffer.from(pdf)
       } finally {
-        await browser.close()
+        await browser.close().catch(() => {})
       }
     }
     throw new Error('Mock PDF rendering requires a local Chrome or Edge installation.')
@@ -38,10 +38,10 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
   })
   try {
     const page = await browser.newPage()
-    await page.setContent(html, { waitUntil: 'load' })
+    await page.setContent(html, { waitUntil: 'load', timeout: 30000 })
     const pdf = await page.pdf({ format: 'A4', printBackground: true })
     return Buffer.from(pdf)
   } finally {
-    await browser.close()
+    await browser.close().catch(() => {})
   }
 }

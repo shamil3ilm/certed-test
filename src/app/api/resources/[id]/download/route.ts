@@ -6,6 +6,8 @@ import { rateLimit } from '@/lib/security/rate-limit'
 import { isAllowedDriveUrl } from '@/lib/drive-link'
 import { listAttachmentRowsForOwner } from '@/lib/services/attachments/read'
 import { getDriveStorage } from '@/lib/google/drive-storage'
+import { logError } from '@/lib/observability/log'
+import { isUuid } from '@/lib/validation/id'
 
 // Node runtime: a custodial document streams its bytes from the Drive REST API.
 export const runtime = 'nodejs'
@@ -44,11 +46,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const rl = rateLimit(`resource:${me.id}`, { limit: 20, windowMs: 60 * 1000 })
   if (!rl.ok) return tooManyRequestsText(undefined, rl.retryAfterSec)
 
+  const { id } = await ctx.params
+  if (!isUuid(id)) return notFoundText()
+
   let doc
   try {
-    doc = await recordDownload(me, (await ctx.params).id)
+    doc = await recordDownload(me, id)
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof PermissionError) return notFoundText()
+    logError('resources.download.record', error, { resourceId: id })
     return textFail('Could not open the document. Please try again in a moment.', 502)
   }
   // A LINK document redirects to Drive as before. Defence in depth: re-verify the
@@ -62,12 +68,19 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // A CUSTODIAL document has no link: stream its attachment's bytes through the app,
   // private, exactly like the attachment download route. recordDownload above has
   // already run the per-document permission check, so the file may be served.
-  const [attachment] = await listAttachmentRowsForOwner({ kind: 'resource', id: doc.id })
+  let attachment
+  try {
+    ;[attachment] = await listAttachmentRowsForOwner({ kind: 'resource', id: doc.id })
+  } catch (error) {
+    logError('resources.download.attachmentRead', error, { resourceId: doc.id })
+    return textFail('Could not open the document. Please try again in a moment.', 502)
+  }
   if (!attachment || !attachment.drive_file_id) return notFoundText()
   let file
   try {
     file = await getDriveStorage().getFileStream(attachment.drive_file_id)
-  } catch {
+  } catch (error) {
+    logError('resources.download.drive', error, { resourceId: doc.id })
     return textFail('Could not open the document. Please try again in a moment.', 502)
   }
   const inline = new URL(req.url).searchParams.get('inline') === '1'

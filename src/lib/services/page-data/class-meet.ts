@@ -1,5 +1,5 @@
 import type { Profile } from '@/lib/auth/profile'
-import { canManageClass } from '@/lib/permission'
+import { canManageClass, canWriteClass } from '@/lib/permission'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { listCommentsForEntities, type Comment } from '@/lib/services/comments'
 import { listMeetLinks, type MeetLink } from '@/lib/services/meet-links'
@@ -7,6 +7,7 @@ import { withClassLabels } from '@/lib/services/classes/class-labels'
 
 type ClassMeetViewData = {
   canManage: boolean
+  canWrite: boolean
   canManageContent: boolean
   isAdmin: boolean
   isArchived: boolean
@@ -23,12 +24,13 @@ export async function loadClassMeetViewData(
   course: { id: string; name: string; status: 'active' | 'archived'; subject_id: string | null },
 ): Promise<ClassMeetViewData> {
   const [{ isAdmin }, canManage] = await Promise.all([loadPersonaFlags(me.id), canManageClass(me, course.id)])
+  const canWrite = canManage ? await canWriteClass(me, course.id) : false
   const isArchived = course.status === 'archived'
-  const canManageContent = canManage && !isArchived
+  const canManageContent = canWrite && !isArchived
 
   const allMeetLinks = await listMeetLinks(course.id, canManage)
   const meetLinks = allMeetLinks.filter((m) => m.active)
-  const archivedMeetLinks = canManage
+  const archivedMeetLinks = canWrite
     ? allMeetLinks.filter((m) => !m.active && (isAdmin || m.class_id === course.id))
     : []
   const commentsByMeet = await listCommentsForEntities(
@@ -38,6 +40,7 @@ export async function loadClassMeetViewData(
 
   return {
     canManage,
+    canWrite,
     canManageContent,
     isAdmin,
     isArchived,

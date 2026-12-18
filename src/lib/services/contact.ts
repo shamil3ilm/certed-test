@@ -50,7 +50,7 @@ export async function relayContactSubmission(
       success: false,
       status: 503,
       error: 'Sorry, the contact form is temporarily unavailable. Please try again later or email us directly.',
-      code: ERROR_CODES.internalError,
+      code: ERROR_CODES.serviceUnavailable,
     }
   }
 
@@ -75,7 +75,13 @@ export async function relayContactSubmission(
     try {
       result = JSON.parse(text) as { success?: boolean; result?: string; error?: string }
     } catch {
-      result = { success: true }
+      console.error('[contact] Apps Script returned non-JSON response')
+      return {
+        success: false,
+        status: 500,
+        error: 'Internal Server Error',
+        code: ERROR_CODES.internalError,
+      }
     }
 
     if (result.success || result.result === 'success') {
@@ -90,7 +96,8 @@ export async function relayContactSubmission(
       error: 'Internal Server Error',
       code: ERROR_CODES.internalError,
     }
-  } catch {
+  } catch (error) {
+    console.error('[contact] Relay failed:', error)
     return {
       success: false,
       status: 500,

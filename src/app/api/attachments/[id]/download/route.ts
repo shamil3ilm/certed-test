@@ -4,6 +4,7 @@ import { rateLimit } from '@/lib/security/rate-limit'
 import { getReadableAttachment } from '@/lib/services/attachments/read'
 import { getDriveStorage } from '@/lib/google/drive-storage'
 import { logError } from '@/lib/observability/log'
+import { isUuid } from '@/lib/validation/id'
 
 // Node runtime: the route streams bytes from the Drive REST API.
 export const runtime = 'nodejs'
@@ -52,6 +53,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!rl.ok) return tooManyRequestsText(undefined, rl.retryAfterSec)
 
   const { id } = await ctx.params
+  if (!isUuid(id)) return notFoundText()
   let attachment
   try {
     attachment = await getReadableAttachment(id)
@@ -69,7 +71,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   let file
   try {
     file = await getDriveStorage().getFileStream(attachment.drive_file_id)
-  } catch {
+  } catch (error) {
+    logError('attachments.download.drive', error, { attachmentId: id })
     return textFail('Could not open the file. Please try again in a moment.', 502)
   }
 

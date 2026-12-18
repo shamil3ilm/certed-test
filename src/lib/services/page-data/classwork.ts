@@ -3,6 +3,7 @@ import { withClassLabels } from '@/lib/services/classes/class-labels'
 import { getActorContext } from '@/lib/session/actor-context'
 import type { Profile } from '@/lib/auth/profile'
 import { canManageClass } from '@/lib/permission'
+import { canWriteClass } from '@/lib/permission/class-write'
 import { canDocument } from '@/lib/permission/documents'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { ASSIGNMENT_TYPES, listAssignmentPage, type Assignment, type AssignmentType } from '@/lib/services/assignments'
@@ -188,10 +189,14 @@ export async function loadClassworkPageData(
   } catch {
     // Non-request context (e.g. tests)
   }
-  const [{ isStudent }, canManage] = await Promise.all([loadPersonaFlags(me.id), canManageClass(me, course.id)])
+  const [{ isStudent }, canManage, canWrite] = await Promise.all([
+    loadPersonaFlags(me.id),
+    canManageClass(me, course.id),
+    canWriteClass(me, course.id),
+  ])
   const isArchived = course.status === 'archived'
-  const canManageContent = canManage && !isArchived
-  const canViewSubmissions = (canManageContent || canViewGrading) && canManage
+  const canManageContent = canWrite && !isArchived
+  const canViewSubmissions = (canManageContent || canViewGrading) && canWrite
   // The assignment and upload forms' class option reads the live "Student - Subject", as the
   // calendar's does, not the name stored when the class was created.
   const classList = (await withClassLabels([course], 'student-subject')).map((c) => ({ id: c.id, name: c.name }))

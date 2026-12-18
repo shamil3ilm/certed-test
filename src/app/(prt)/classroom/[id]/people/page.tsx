@@ -87,7 +87,7 @@ export default async function ClassPeoplePage(props: {
   const params = await props.params
   const { me, course } = await requireClassAccess(params.id)
   const data = await loadClassPeopleViewData(me, course.id, searchParams?.enrolQ)
-  const [classTags, allTags] = data.canManage
+  const [classTags, allTags] = data.canWrite
     ? await Promise.all([tagsForEntity('class', course.id), listTags()])
     : [[], []]
 
@@ -100,7 +100,7 @@ export default async function ClassPeoplePage(props: {
       <SectionJumpNav
         label="People sections"
         items={[
-          ...(data.canManage ? [{ href: '#tags', label: 'Tags' }] : []),
+          ...(data.canWrite ? [{ href: '#tags', label: 'Tags' }] : []),
           ...(data.isAdmin ? [{ href: '#settings', label: 'Class settings' }] : []),
           { href: '#teachers', label: 'Tutors' },
           { href: '#students', label: 'Students' },
@@ -130,7 +130,7 @@ export default async function ClassPeoplePage(props: {
         </Card>
       )}
 
-      {data.canManage && (
+      {data.canWrite && (
         <Card id="tags" className="scroll-mt-20 space-y-3 p-4">
           <SectionLabel>Tags</SectionLabel>
           <p className="text-xs text-slate-600">
@@ -228,13 +228,13 @@ export default async function ClassPeoplePage(props: {
 
       <section id="students" className="scroll-mt-20 space-y-3">
         <SectionLabel count={data.students.length}>Students</SectionLabel>
-        {data.canManage && data.students.length > 0 && (
+        {data.canWrite && data.students.length > 0 && (
           <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
             A class is one-to-one - it has a single student. To assign this student to another tutor, create a separate
             class; to change the student, remove the current one below first.
           </p>
         )}
-        {data.canManage &&
+        {data.canWrite &&
           data.students.length === 0 &&
           (data.addableStudents.length > 0 || data.enrolSearch || data.studentsCapped) && (
             <div className={cx(CARD, 'space-y-3 p-3')}>
@@ -294,7 +294,7 @@ export default async function ClassPeoplePage(props: {
               subtitle={s.subtitle}
               classId={course.id}
               showEmail={data.isAdmin}
-              removeAction={data.canManage ? removeStudentAction : undefined}
+              removeAction={data.canWrite ? removeStudentAction : undefined}
               removeName="student_id"
               extra={
                 data.canManage ? (

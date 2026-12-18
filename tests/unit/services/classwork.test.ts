@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/permission', () => ({ canManageClass: vi.fn() }))
+vi.mock('@/lib/permission/class-write', () => ({ canWriteClass: vi.fn() }))
 vi.mock('@/lib/permission/documents', () => ({ canDocument: vi.fn(async () => false) }))
 vi.mock('@/lib/permission/personas', () => ({
   loadActivePersonas: vi.fn(),
@@ -11,7 +12,7 @@ vi.mock('@/lib/services/assignments', () => ({
   listAssignmentPage: vi.fn(),
   // The page-data validates ?aType against this list, so the mock has to carry the real
   // values - a stubbed empty array would make every type silently invalid.
-  ASSIGNMENT_TYPES: ['assignment', 'exam', 'quiz', 'test', 'project'],
+  ASSIGNMENT_TYPES: ['homework', 'practice_sheet', 'evaluation', 'quiz', 'exam'],
 }))
 vi.mock('@/lib/services/comments', () => ({ listCommentsForEntities: vi.fn() }))
 // Pass-through: the labelling rule has its own tests; here the stored name stands in for it.
@@ -29,6 +30,7 @@ vi.mock('@/lib/services/submissions', () => ({
 
 import { loadActivePersonas, hasPersona, loadPersonaFlags } from '@/lib/permission/personas'
 import { canManageClass } from '@/lib/permission'
+import { canWriteClass } from '@/lib/permission/class-write'
 import { listAssignmentPage } from '@/lib/services/assignments'
 import {
   loadClassworkPageData,
@@ -60,6 +62,9 @@ beforeEach(() => {
     } as any
   })
   vi.mocked(canManageClass).mockImplementation(async (profile: { id: string }) => profile.id !== 'student-1')
+  vi.mocked(canWriteClass).mockImplementation(
+    async (profile: { id: string }) => profile.id !== 'student-1' && profile.id !== 'mentor-1',
+  )
 })
 
 /**
@@ -283,6 +288,22 @@ describe('loadClassworkPageData', () => {
     expect(result.canManage).toBe(true)
     expect(result.canManageContent).toBe(false)
     expect(result.isArchived).toBe(true)
+  })
+
+  it('keeps mentor oversight read-only even on an active class', async () => {
+    vi.mocked(listResourcesPage).mockResolvedValue({ items: [], total: 0 } as any)
+    vi.mocked(listAssignmentPage).mockResolvedValueOnce({ items: [], total: 0 } as any)
+    vi.mocked(listCommentsForEntities).mockResolvedValue(new Map() as any)
+
+    const result = await loadClassworkPageData(
+      { id: 'mentor-1', role: 'tutor' } as any,
+      { id: 'class-1', name: 'Math', status: 'active', subject_id: null },
+      {},
+    )
+
+    expect(result.canManage).toBe(true)
+    expect(result.canManageContent).toBe(false)
+    expect(result.canViewSubmissions).toBe(false)
   })
 })
 

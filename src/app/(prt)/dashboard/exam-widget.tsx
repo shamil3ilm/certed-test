@@ -7,6 +7,7 @@ import { todayInZone } from '@/lib/time/format'
 import { zonedDayStartMs } from '@/lib/time/expand-slots'
 import { ACADEMY_WIDE_LABEL, Panel } from '@/lib/ui'
 import { ASSESSMENT_TYPES } from '@/lib/assignments/types'
+import { getActorContext } from '@/lib/session/actor-context'
 import { LocalTime } from '../LocalTime'
 import { WIDGET_CTA_LINK, WIDGET_ROW_STACK } from './widget-shared'
 
@@ -38,6 +39,9 @@ export async function UpcomingExamsWidget() {
     )
   }
 
+  const actorCtx = await getActorContext().catch(() => null)
+  const canViewGrading = actorCtx?.capabilities.allowed.has('viewGrading') ?? false
+
   // Resolve the class/subject name for the (few) exams in one batched query - no N+1.
   const classIds = [...new Set(exams.map((exam) => exam.class_id))]
   const classes = classIds.length ? await listClassesByIds(classIds) : []
@@ -51,7 +55,14 @@ export async function UpcomingExamsWidget() {
       <ul className="space-y-2 text-sm">
         {exams.map((exam) => (
           <li key={exam.id}>
-            <Link href={`/assignments/${exam.id}`} className={WIDGET_ROW_STACK}>
+            <Link
+              href={
+                canViewGrading
+                  ? `/assignments/${exam.id}`
+                  : `/classroom/${exam.class_id}/classwork#assignment-${exam.id}`
+              }
+              className={WIDGET_ROW_STACK}
+            >
               <span className="w-full truncate font-medium" title={exam.title}>
                 {exam.title}
               </span>

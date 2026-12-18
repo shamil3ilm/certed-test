@@ -1,6 +1,6 @@
 import type { Profile } from '@/lib/auth/profile'
 import { clampPage, parsePageParam, totalPages } from '@/lib/pagination'
-import { canManageClass } from '@/lib/permission'
+import { canManageClass, canWriteClass } from '@/lib/permission'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { listAnnouncementsForClassPage, type Announcement } from '@/lib/services/announcements'
 import { listCommentsForEntities, type Comment } from '@/lib/services/comments'
@@ -14,6 +14,7 @@ type ClassStreamSearchParams = { streamPage?: string; streamQ?: string }
 
 type ClassStreamViewData = {
   canManage: boolean
+  canWrite: boolean
   canManageContent: boolean
   isAdmin: boolean
   isArchived: boolean
@@ -55,8 +56,9 @@ export async function loadClassStreamViewData(
   searchParams?: ClassStreamSearchParams,
 ): Promise<ClassStreamViewData> {
   const [{ isAdmin }, canManage] = await Promise.all([loadPersonaFlags(me.id), canManageClass(me, course.id)])
+  const canWrite = canManage ? await canWriteClass(me, course.id) : false
   const isArchived = course.status === 'archived'
-  const canManageContent = canManage && !isArchived
+  const canManageContent = canWrite && !isArchived
   const streamPage = parsePageParam(searchParams?.streamPage)
   const streamQ = searchParams?.streamQ?.trim() || undefined
 
@@ -67,7 +69,7 @@ export async function loadClassStreamViewData(
       status: 'active',
       search: streamQ,
     }),
-    canManage
+    canWrite
       ? listAnnouncementsForClassPage(course.id, { page: 1, pageSize: ARCHIVED_PAGE_SIZE, status: 'archived' })
       : Promise.resolve({ items: [], total: 0 }),
   ])
@@ -98,7 +100,7 @@ export async function loadClassStreamViewData(
     (!a.publish_at || Date.parse(a.publish_at) <= nowMs) && (!a.expires_at || Date.parse(a.expires_at) > nowMs)
   const activeAnnouncements = canManage ? active.items : active.items.filter(isLive)
   const archivedAnnouncements = archivedPage.items.filter((a) =>
-    canManageAnnouncement(canManage, isAdmin, course.id, a.class_id),
+    canManageAnnouncement(canWrite, isAdmin, course.id, a.class_id),
   )
   // Every visible post is threadable (announcements are the 4th comment entity):
   // load the threads for the posts on this page. Archived posts stay thread-less.
@@ -111,6 +113,7 @@ export async function loadClassStreamViewData(
 
   return {
     canManage,
+    canWrite,
     canManageContent,
     isAdmin,
     isArchived,

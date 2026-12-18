@@ -83,7 +83,7 @@ export async function POST(req: Request) {
   // Assignments accept PDF ONLY. This extension/mime gate plus the upload
   // validator's magic-byte check (a .pdf must actually begin with %PDF) enforce
   // "PDF only" server-side - a renamed non-PDF is rejected by the validator.
-  if (owner.kind === 'assignment' && !(/\.pdf$/i.test(file.name) || file.type === 'application/pdf')) {
+  if (owner.kind === 'assignment' && !(/\.pdf$/i.test(file.name) && (!file.type || file.type === 'application/pdf'))) {
     return invalidInput('Assignments accept PDF files only.')
   }
   try {
