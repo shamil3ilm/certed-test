@@ -1,4 +1,5 @@
 import 'server-only'
+import type { CleanupPolicy } from '@/lib/cleanup/policy'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
@@ -36,6 +37,9 @@ export type OrgSettingsRow = {
   /** Admin-configured messaging matrix ({ "a|b": true }). Null means no extra
    *  cross-persona pairs are enabled beyond the direct relationship defaults. */
   messaging_matrix: Record<string, boolean> | null
+  /** Admin Keep (false) / Erase (true) selections for monthly cleanup. */
+  cleanup_policy?: CleanupPolicy | null
+  last_cleanup_at?: string | null
 }
 
 export async function selectOrgSettings(): Promise<OrgSettingsRow> {
@@ -87,6 +91,18 @@ export async function updateBaseCurrency(currency: string): Promise<void> {
   const admin = createAdminClient()
   const { error } = await admin.from('org_settings').update({ base_currency: currency }).not('id', 'is', null)
   if (error) throw new Error(`org_settings.updateBaseCurrency: ${error.message}`)
+}
+
+export async function updateCleanupPolicy(policy: CleanupPolicy): Promise<void> {
+  const admin = createAdminClient()
+  const { error } = await admin.from('org_settings').update({ cleanup_policy: policy }).not('id', 'is', null)
+  if (error) throw new Error(`org_settings.updateCleanupPolicy: ${error.message}`)
+}
+
+export async function stampLastCleanupAt(ranAt: string): Promise<void> {
+  const admin = createAdminClient()
+  const { error } = await admin.from('org_settings').update({ last_cleanup_at: ranAt }).not('id', 'is', null)
+  if (error) throw new Error(`org_settings.stampLastCleanupAt: ${error.message}`)
 }
 
 /**

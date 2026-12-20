@@ -4,6 +4,13 @@ import { requireRole } from '@/lib/auth/require-role'
 import { actionOk, toActionError, type ActionResult } from '@/lib/api/action-error'
 import { revalidateOrgSettings } from '@/lib/services/finance/org-settings'
 import { saveOrgProfile, validateOrgProfileInput } from '@/lib/services/org-settings'
+import { CLEANUP_KEYS } from '@/lib/cleanup/policy'
+import {
+  runMonthlyCleanup,
+  saveCleanupPolicy,
+  validateCleanupPolicyInput,
+  type CleanupRunSummary,
+} from '@/lib/services/cleanup'
 
 const FIELDS = [
   'institute_name',
@@ -36,6 +43,38 @@ export async function saveOrgProfileAction(formData: FormData): Promise<ActionRe
     revalidateOrgSettings()
     revalidatePath('/admin/settings')
     return actionOk({ ok: true })
+  } catch (e) {
+    return toActionError(e)
+  }
+}
+
+function readCleanupPolicyFromForm(formData: FormData) {
+  const raw = Object.fromEntries(CLEANUP_KEYS.map((key) => [key, formData.get(key) === 'erase']))
+  return validateCleanupPolicyInput(raw)
+}
+
+export async function saveCleanupPolicyAction(formData: FormData): Promise<ActionResult<{ ok: true }>> {
+  const me = await requireRole(['admin'])
+  try {
+    await saveCleanupPolicy(me, readCleanupPolicyFromForm(formData))
+    revalidateOrgSettings()
+    revalidatePath('/admin/settings')
+    return actionOk({ ok: true })
+  } catch (e) {
+    return toActionError(e)
+  }
+}
+
+export async function runMonthlyCleanupAction(formData: FormData): Promise<ActionResult<CleanupRunSummary>> {
+  const me = await requireRole(['admin'])
+  try {
+    const summary = await runMonthlyCleanup(me, readCleanupPolicyFromForm(formData))
+    revalidateOrgSettings()
+    revalidatePath('/admin/settings')
+    revalidatePath('/calendar')
+    revalidatePath('/dashboard')
+    revalidatePath('/(prt)/classroom', 'layout')
+    return actionOk(summary)
   } catch (e) {
     return toActionError(e)
   }

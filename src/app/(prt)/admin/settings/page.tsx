@@ -1,6 +1,8 @@
 import { requireRole } from '@/lib/auth/require-role'
+import { normalizeCleanupPolicy } from '@/lib/cleanup/policy'
 import { getOrgSettings } from '@/lib/services/finance/org-settings'
 import { PageHeader } from '@/lib/ui'
+import { CleanupPanel } from './CleanupPanel'
 import { OrgSettingsForm } from './OrgSettingsForm'
 
 /** Admin Organization settings: the institute identity, bank and signatory details
@@ -21,6 +23,10 @@ export default async function OrgSettingsPage() {
         description="Your academy's identity, bank and signatory details. These print on receipts, pay slips and report cards."
       />
       <OrgSettingsForm org={org} />
+      <CleanupPanel
+        initialPolicy={normalizeCleanupPolicy(org.cleanup_policy)}
+        initialLastCleanupAt={org.last_cleanup_at ?? null}
+      />
     </main>
   )
 }
