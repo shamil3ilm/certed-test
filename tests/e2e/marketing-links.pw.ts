@@ -13,9 +13,9 @@ test('marketing navbar, CTA, and footer links are interactive', async ({ page })
   await expect(page).toHaveURL(/\/classes$/)
 
   await page.goto(MARKETING_BASE_URL)
-  await page.getByRole('navigation').getByRole('link', { name: 'Portal' }).click()
-  await expect(page).toHaveURL(/\/portal$/)
-  await expect(page.getByRole('link', { name: /Go to Portal/i })).toHaveAttribute(
+  await page.getByRole('navigation').getByRole('link', { name: 'App', exact: true }).click()
+  await expect(page).toHaveURL(/\/app$/)
+  await expect(page.getByRole('link', { name: /Open App/i })).toHaveAttribute(
     'href',
     /^http:\/\/app\.localhost:\d+$|^https:\/\/|\/login$/,
   )

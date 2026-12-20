@@ -15,9 +15,9 @@ const PUBLIC_PATHS = [
   '',
   '/about',
   '/classes',
-  '/portal',
   '/contact',
   '/blogs',
+  '/app',
   ...BLOG_POST_SLUGS.map((slug) => `/blogs/${slug}`),
 ]
 

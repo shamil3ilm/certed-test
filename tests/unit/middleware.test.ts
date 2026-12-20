@@ -124,15 +124,15 @@ describe('middleware host routing', () => {
     const res = await proxy(req('/about'))
     expect(location(res)).toContain('marketing.example')
 
-    const portalRes = await proxy(req('/portal'))
-    expect(location(portalRes)).toContain('marketing.example/portal')
+    const appRes = await proxy(req('/app'))
+    expect(location(appRes)).toContain('marketing.example/app')
   })
 
-  it('serves /portal in place on the marketing host without redirecting to app', async () => {
+  it('serves /app in place on the marketing host without redirecting to app', async () => {
     process.env.PORTAL_ONLY = '0'
     process.env.APP_HOSTNAME = 'app.example'
     vi.mocked(resolveHost).mockReturnValue('marketing')
-    const res = await proxy(req('/portal', 'marketing.example'))
+    const res = await proxy(req('/app', 'marketing.example'))
     expect(res.status).toBe(200)
     expect(location(res)).toBeNull()
   })

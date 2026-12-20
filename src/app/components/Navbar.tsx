@@ -14,9 +14,9 @@ const Navbar = () => {
     { name: 'Home', href: '/' },
     { name: 'About Us', href: '/about' },
     { name: 'Classes', href: '/classes' },
-    { name: 'Portal', href: '/portal' },
     { name: 'Blogs', href: '/blogs' },
     { name: 'Contact Us', href: '/contact' },
+    { name: 'App', href: '/app' },
   ]
 
   const isActive = (path: string) => pathname === path

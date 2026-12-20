@@ -35,11 +35,6 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/portal" className="hover:text-white transition-colors">
-                  Portal
-                </Link>
-              </li>
-              <li>
                 <Link href="/blogs" className="hover:text-white transition-colors">
                   Blogs
                 </Link>
@@ -47,6 +42,11 @@ const Footer = () => {
               <li>
                 <Link href="/contact" className="hover:text-white transition-colors">
                   Contact Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/app" className="hover:text-white transition-colors">
+                  App
                 </Link>
               </li>
             </ul>

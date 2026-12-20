@@ -58,7 +58,7 @@ async function seriousViolations(page: Page): Promise<string[]> {
 }
 
 test.describe('accessibility - no serious/critical WCAG 2 A/AA violations', () => {
-  for (const path of ['/', '/about', '/classes', '/portal', '/contact', '/blogs']) {
+  for (const path of ['/', '/about', '/classes', '/contact', '/blogs', '/app']) {
     test(`marketing ${path}`, async ({ page }) => {
       await open(page, `${MARKETING}${path}`)
       const found = await seriousViolations(page)
