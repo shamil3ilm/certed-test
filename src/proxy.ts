@@ -67,25 +67,18 @@ function redirectPreserving(url: URL, base: NextResponse, status = 307): NextRes
 }
 
 /**
- * The URL of the SAME path on the other host, or null when it cannot be built.
+ * The URL of the SAME path on the marketing host, or null when it cannot be built.
  *
- * Locally the two hosts are derived from the request itself (`app.` prefix on/off). In a
- * real deployment they come from APP_HOSTNAME / MARKETING_HOSTNAME, and if the relevant one
- * is unset this returns null rather than interpolating `undefined` into the URL - which
- * would send every cross-host link to a literal `https://undefined/...`. Callers then serve
- * the request in place: a page on the "wrong" host is a far smaller fault than a dead
- * redirect, and the misconfiguration stays visible instead of breaking navigation.
+ * Locally the marketing host is derived from the request itself (stripping `app.`). In a
+ * real deployment it comes from MARKETING_HOSTNAME, and if unset this returns null rather
+ * than interpolating `undefined` into the URL - which would send every cross-host link to a
+ * literal `https://undefined/...`. Callers then serve the request in place instead of
+ * breaking navigation. Marketing hosts never redirect visitors the other way to the app.
  */
-function crossHostUrl(request: NextRequest, pathname: string, to: 'app' | 'marketing'): URL | null {
+function crossHostMarketingUrl(request: NextRequest, pathname: string): URL | null {
   const hostHeader = request.headers.get('host') ?? ''
   const isLocal = hostHeader.includes('localhost') || hostHeader.includes('127.0.0.1')
-  const host = isLocal
-    ? to === 'app'
-      ? `app.${hostHeader}`
-      : hostHeader.replace(/^app\./, '')
-    : to === 'app'
-      ? process.env.APP_HOSTNAME
-      : process.env.MARKETING_HOSTNAME
+  const host = isLocal ? hostHeader.replace(/^app\./, '') : process.env.MARKETING_HOSTNAME
   if (!host) return null
   return new URL(`${isLocal ? 'http' : 'https'}://${host}${pathname}${request.nextUrl.search}`, request.url)
 }
@@ -135,18 +128,27 @@ export async function proxy(request: NextRequest) {
   response.headers.set('x-request-id', requestId)
 
   if (kind === 'marketing') {
-    // /api/contact is served on the marketing host (that's where the form lives);
-    // don't cross-host-redirect its POST, which would strip it to a GET/login.
-    // Health probes are served in-place on both hosts to prevent cross-host 307 bounces for load balancers.
+    // /api/contact lives on the marketing host; /_vercel/* serves analytics & speed insights.
+    // Health probes are served in-place on both hosts to prevent cross-host 307 bounces.
+    // Unknown or non-marketing paths stay on the marketing host as a 404 — normal marketing
+    // visitors are NEVER redirected off the marketing site to the portal.
     const isMarketing =
       MARKETING_PATHS.includes(pathname) ||
       pathname.startsWith('/blogs/') ||
+      pathname.startsWith('/_vercel/') ||
       pathname === '/api/contact' ||
       isHealthPath(pathname)
     if (!isMarketing) {
-      const target = crossHostUrl(request, pathname, 'app')
-      // Missing APP_HOSTNAME: serve in place rather than redirect to `https://undefined/...`.
-      if (target) return redirectPreserving(target, response)
+      if (isDocumentRequest(request)) {
+        const notFound = NextResponse.rewrite(new URL('/_not-found', request.url))
+        notFound.headers.set('Content-Security-Policy', csp)
+        notFound.headers.set('x-request-id', requestId)
+        return notFound
+      }
+      return NextResponse.json(
+        { success: false, error: 'Not Found', code: ERROR_CODES.notFound },
+        { status: 404, headers: { 'Content-Security-Policy': csp, 'x-request-id': requestId } },
+      )
     }
     return response
   }
@@ -155,7 +157,7 @@ export async function proxy(request: NextRequest) {
   // This ensures marketing paths are not exposed on the app host.
   const isMarketing = MARKETING_PATHS.includes(pathname) || pathname.startsWith('/blogs/')
   if (!portalOnly && isMarketing && pathname !== '/') {
-    const target = crossHostUrl(request, pathname, 'marketing')
+    const target = crossHostMarketingUrl(request, pathname)
     // Missing MARKETING_HOSTNAME: serve in place rather than redirect to `https://undefined/...`.
     if (target) return redirectPreserving(target, response)
   }

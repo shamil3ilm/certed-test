@@ -28,7 +28,7 @@ describe('resolvePortalUrl', () => {
     )
   })
 
-  it('falls back to /login when APP_HOSTNAME is unset on non-local hosts', () => {
-    expect(resolvePortalUrl('preview.vercel.app', undefined)).toBe('/login')
+  it('falls back to the canonical portal origin when APP_HOSTNAME is unset on non-local hosts', () => {
+    expect(resolvePortalUrl('www.certedacademia.com', undefined)).toBe('https://app.certedacademia.com')
   })
 })

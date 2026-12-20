@@ -136,6 +136,30 @@ describe('middleware host routing', () => {
     expect(res.status).toBe(200)
     expect(location(res)).toBeNull()
   })
+
+  it('never redirects unknown or portal paths off the marketing host to the app host', async () => {
+    process.env.PORTAL_ONLY = '0'
+    process.env.APP_HOSTNAME = 'app.example'
+    vi.mocked(resolveHost).mockReturnValue('marketing')
+    for (const path of ['/unknown', '/portal', '/login', '/dashboard']) {
+      const navRes = await proxy(nav(path, 'marketing.example'))
+      expect(location(navRes)).toBeNull()
+      expect(navRes.headers.get('x-middleware-rewrite') ?? '').toMatch(/_not-found/)
+
+      const fetchRes = await proxy(req(path, 'marketing.example'))
+      expect(location(fetchRes)).toBeNull()
+      expect(fetchRes.status).toBe(404)
+    }
+  })
+
+  it('allows Vercel analytics paths in place on the marketing host', async () => {
+    process.env.PORTAL_ONLY = '0'
+    process.env.APP_HOSTNAME = 'app.example'
+    vi.mocked(resolveHost).mockReturnValue('marketing')
+    const res = await proxy(req('/_vercel/insights/view', 'marketing.example'))
+    expect(res.status).toBe(200)
+    expect(location(res)).toBeNull()
+  })
 })
 
 describe('middleware health check hardening', () => {

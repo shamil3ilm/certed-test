@@ -117,11 +117,10 @@ variables decide whether that split behaves, and one of them is dangerous to cop
       `robots.ts` return `disallow: /`, telling search engines not to crawl the live site at
       all. Do not copy the staging variable set over wholesale.
 - [ ] **`APP_HOSTNAME` and `MARKETING_HOSTNAME` both set** (e.g. `app.certedacademia.com` /
-      `certedacademia.com`). They drive only the cross-host redirects - a marketing path
-      requested on the app host, or vice versa. Unset, `crossHostUrl` returns null and the page
-      is served IN PLACE rather than redirected to `https://undefined/...`: a deliberate
-      degradation, so the site keeps working while the misconfiguration stays visible. With
-      marketing live, set both, or portal and marketing each answer on the other's host.
+      `certedacademia.com`). `MARKETING_HOSTNAME` keeps marketing paths requested on the app host
+      redirecting back to the marketing site (`crossHostMarketingUrl` returns null if unset),
+      while `APP_HOSTNAME` supplies the explicit portal URL on `/app`. Normal marketing visitors
+      are never automatically redirected from the marketing host to the portal.
 - [ ] **`GOOGLE_SCRIPT_URL` set** - the contact form is public now. `/api/contact` is
       deliberately served on the marketing host and excluded from cross-host redirects, so a
       POST is never stripped to a GET.

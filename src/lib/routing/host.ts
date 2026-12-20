@@ -8,10 +8,11 @@ export function resolveHost(hostHeader: string | null | undefined): HostKind {
 }
 
 /**
- * Resolves the portal entry URL for links from the marketing site.
- * Mirrors `crossHostUrl(..., 'app')` in proxy.ts locally (`http://app.<host>`) and uses
- * `APP_HOSTNAME` in deployed dual-host environments (`https://<APP_HOSTNAME>`), falling
- * back cleanly to `'/login'` when no separate portal host is configured.
+ * Resolves the portal entry URL for explicit links on the marketing `/app` page.
+ * Mirrors local `app.` subdomain routing (`http://app.<host>`), uses `APP_HOSTNAME`
+ * in deployed environments (`https://<APP_HOSTNAME>`), and falls back to the canonical
+ * portal origin (`https://app.certedacademia.com`) when `APP_HOSTNAME` is unset on a
+ * marketing host (since the marketing host does not forward `/login` to the portal).
  */
 export function resolvePortalUrl(hostHeader: string | null | undefined, appHostname?: string, pathname = '/'): string {
   const normalizedPath = pathname === '/' ? '' : pathname.startsWith('/') ? pathname : `/${pathname}`
@@ -35,5 +36,5 @@ export function resolvePortalUrl(hostHeader: string | null | undefined, appHostn
     return `https://${configuredAppHost}${normalizedPath}`
   }
 
-  return pathname === '/' ? '/login' : normalizedPath
+  return `https://app.certedacademia.com${normalizedPath}`
 }
