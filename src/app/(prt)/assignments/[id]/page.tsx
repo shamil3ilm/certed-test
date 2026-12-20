@@ -17,6 +17,7 @@ import {
 } from '@/lib/ui'
 import { GradeForm } from '../GradeForm'
 import { ResultGradeForm } from '../ResultGradeForm'
+import { isMarksOptional } from '../classwork-types'
 import { AttachmentList } from '../../AttachmentList'
 import { safeExternalHref } from '@/lib/validation/url'
 
@@ -55,7 +56,7 @@ export default async function AssignmentDetail(props: { params: Promise<{ id: st
                   <p className="font-medium text-slate-900">{entry.studentName}</p>
                   <p className="text-xs text-slate-600">
                     {entry.submission?.score != null
-                      ? `Marked${data.assignment.max_marks != null ? ` - ${Number(entry.submission.score)}/${Number(data.assignment.max_marks)}` : ''}`
+                      ? `Marked - ${Number(entry.submission.score)}${data.assignment.max_marks != null ? `/${Number(data.assignment.max_marks)}` : ''}`
                       : 'Not yet marked'}
                   </p>
                 </div>
@@ -64,6 +65,7 @@ export default async function AssignmentDetail(props: { params: Promise<{ id: st
                 assignmentId={data.assignment.id}
                 studentId={entry.studentId}
                 maxMarks={data.assignment.max_marks}
+                marksOptional={isMarksOptional(data.assignment.type)}
                 score={entry.submission?.score ?? null}
                 feedback={entry.submission?.feedback ?? null}
               />
@@ -124,6 +126,7 @@ export default async function AssignmentDetail(props: { params: Promise<{ id: st
               submissionId={submission.id}
               assignmentId={data.assignment.id}
               maxMarks={data.assignment.max_marks}
+              marksOptional={isMarksOptional(data.assignment.type)}
               score={submission.score}
               feedback={submission.feedback}
             />

@@ -11,12 +11,14 @@ export function GradeForm({
   submissionId,
   assignmentId,
   maxMarks,
+  marksOptional,
   score,
   feedback,
 }: {
   submissionId: string
   assignmentId: string
   maxMarks: number | null
+  marksOptional?: boolean
   score: number | null
   feedback: string | null
 }) {
@@ -62,6 +64,7 @@ export function GradeForm({
   return (
     <BaseGradeForm
       maxMarks={maxMarks}
+      marksOptional={marksOptional}
       score={score}
       feedback={feedback}
       busy={busy}

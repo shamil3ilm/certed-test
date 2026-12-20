@@ -28,24 +28,33 @@ export type GradeSubmissionActionInput = {
   feedback?: FormDataEntryValue | null
 }
 
-export function validateGradeSubmissionInput(input: GradeSubmissionActionInput): GradeSubmissionInput {
-  const submissionId = submissionIdSchema.safeParse(String(input.submission_id ?? '').trim())
-  if (!submissionId.success) {
-    throw new ValidationError('Missing submission.')
-  }
-  const scoreRaw = String(input.score ?? '').trim()
-  const feedbackRaw = String(input.feedback ?? '').trim()
+function parseGradeFields(
+  scoreInput: FormDataEntryValue | null | undefined,
+  feedbackInput: FormDataEntryValue | null | undefined,
+): { score: number | null; feedback: string | null } {
+  const scoreRaw = String(scoreInput ?? '').trim()
+  const feedbackRaw = String(feedbackInput ?? '').trim()
   const parsed = gradeSchema.safeParse({
     score: scoreRaw === '' ? null : Number(scoreRaw),
     feedback: feedbackRaw || undefined,
   })
   if (!parsed.success) {
-    throw new ValidationError('Enter a valid mark (0-9999.99).')
+    throw new ValidationError(parsed.error.issues[0]?.message ?? 'Enter a valid mark.')
+  }
+  return {
+    score: parsed.data.score,
+    feedback: parsed.data.feedback ?? null,
+  }
+}
+
+export function validateGradeSubmissionInput(input: GradeSubmissionActionInput): GradeSubmissionInput {
+  const submissionId = submissionIdSchema.safeParse(String(input.submission_id ?? '').trim())
+  if (!submissionId.success) {
+    throw new ValidationError('Missing submission.')
   }
   return {
     submissionId: submissionId.data,
-    score: parsed.data.score,
-    feedback: parsed.data.feedback ?? null,
+    ...parseGradeFields(input.score, input.feedback),
   }
 }
 
@@ -165,20 +174,10 @@ export function validateGradeStudentResultInput(input: GradeStudentResultActionI
   if (!assignmentId.success || !studentId.success) {
     throw new ValidationError('Missing assignment or student.')
   }
-  const scoreRaw = String(input.score ?? '').trim()
-  const feedbackRaw = String(input.feedback ?? '').trim()
-  const parsed = gradeSchema.safeParse({
-    score: scoreRaw === '' ? null : Number(scoreRaw),
-    feedback: feedbackRaw || undefined,
-  })
-  if (!parsed.success) {
-    throw new ValidationError('Enter a valid mark (0-9999.99).')
-  }
   return {
     assignmentId: assignmentId.data,
     studentId: studentId.data,
-    score: parsed.data.score,
-    feedback: parsed.data.feedback ?? null,
+    ...parseGradeFields(input.score, input.feedback),
   }
 }
 

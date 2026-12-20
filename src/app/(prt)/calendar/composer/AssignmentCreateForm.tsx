@@ -1,15 +1,21 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Input, Select, Textarea } from '../../form'
+import { AlertBanner } from '@/lib/ui'
+import { Field, Input, Select, Textarea } from '../../form'
 import { api } from '../timetable/api'
 import type { Opt } from '../calendar-types'
 import { calendarDateInZone } from '../calendar-config'
 import {
   CLASSWORK_TYPES,
+  MAX_ASSIGNMENT_MARKS,
+  MIN_ASSIGNMENT_MARKS,
   type ClassworkType,
+  classworkSingularLabel,
   defaultExpectsSubmission,
+  isMarksOptional,
   isTimedAssessment,
+  validateMaxMarksInput,
 } from '../../assignments/classwork-types'
 
 export function AssignmentCreateForm({
@@ -35,6 +41,7 @@ export function AssignmentCreateForm({
   const [error, setError] = useState<string | null>(null)
 
   const isExamKind = isTimedAssessment(type)
+  const marksOptional = isMarksOptional(type)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -57,14 +64,14 @@ export function AssignmentCreateForm({
       return
     }
 
-    const marksNum = Number(maxMarks)
-    if (Number.isNaN(marksNum) || marksNum <= 0 || marksNum > 9999.99) {
-      const message = 'Max marks must be a positive number up to 9999.'
-      setError(message)
-      onError(message)
+    const marksCheck = validateMaxMarksInput(maxMarks, type)
+    if (!marksCheck.ok) {
+      setError(marksCheck.error)
+      onError(marksCheck.error)
       setBusy(false)
       return
     }
+    const marksNum = marksCheck.value ?? undefined
 
     try {
       const dueInstant = new Date(`${dueDate}T${dueTime || '17:00'}:00`)
@@ -93,22 +100,24 @@ export function AssignmentCreateForm({
 
   return (
     <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
-      {error && <p className="text-sm text-danger-ink sm:col-span-2">{error}</p>}
+      {error && (
+        <AlertBanner tone="warning" className="sm:col-span-2">
+          {error}
+        </AlertBanner>
+      )}
 
-      <label className="text-sm sm:col-span-2">
-        Type
-        <Select value={type} onChange={(event) => setType(event.target.value as ClassworkType)} className="mt-1">
+      <Field label="Type" className="sm:col-span-2">
+        <Select value={type} onChange={(event) => setType(event.target.value as ClassworkType)}>
           {CLASSWORK_TYPES.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
             </option>
           ))}
         </Select>
-      </label>
+      </Field>
 
-      <label className="text-sm sm:col-span-2">
-        Class
-        <Select value={classId} onChange={(event) => setClassId(event.target.value)} required className="mt-1">
+      <Field label="Class" className="sm:col-span-2">
+        <Select value={classId} onChange={(event) => setClassId(event.target.value)} required>
           {classes.length === 0 && <option value="">No classes available</option>}
           {classes.map((course) => (
             <option key={course.id} value={course.id}>
@@ -116,70 +125,61 @@ export function AssignmentCreateForm({
             </option>
           ))}
         </Select>
-      </label>
+      </Field>
 
-      <label className="text-sm sm:col-span-2">
-        Title
+      <Field label="Title" className="sm:col-span-2">
         <Input
           value={title}
           required
+          maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
           placeholder={isExamKind ? 'e.g. Midterm Examination' : 'e.g. Chapter 4 Problem Set'}
-          className="mt-1"
         />
-      </label>
+      </Field>
 
-      <label className="text-sm">
-        Due / Exam date
+      <Field label="Due / Exam date">
         <Input
           type="date"
           value={dueDate}
           min={todayYmd}
           required
           onChange={(event) => setDueDate(event.target.value)}
-          className="mt-1"
         />
-      </label>
+      </Field>
 
-      <label className="text-sm">
-        Time
-        <Input
-          type="time"
-          value={dueTime}
-          required
-          onChange={(event) => setDueTime(event.target.value)}
-          className="mt-1"
-        />
-      </label>
+      <Field label="Time">
+        <Input type="time" value={dueTime} required onChange={(event) => setDueTime(event.target.value)} />
+      </Field>
 
-      <label className="text-sm sm:col-span-2">
-        Max marks
+      <Field label={marksOptional ? 'Max marks (optional)' : 'Max marks'} className="sm:col-span-2">
         <Input
           type="number"
-          min={1}
-          max={9999}
-          step="any"
+          min={MIN_ASSIGNMENT_MARKS}
+          max={MAX_ASSIGNMENT_MARKS}
+          step="0.5"
           value={maxMarks}
-          required
+          required={!marksOptional}
           onChange={(event) => setMaxMarks(event.target.value)}
-          className="mt-1"
         />
-      </label>
+      </Field>
 
-      <label className="text-sm sm:col-span-2">
-        Instructions / Description (optional)
+      <Field label="Instructions / Description (optional)" className="sm:col-span-2">
         <Textarea
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           placeholder="Details, covered chapters, or submission guidelines..."
+          maxLength={5000}
           rows={3}
-          className="mt-1"
         />
-      </label>
+      </Field>
 
       <div className="flex justify-end gap-2 sm:col-span-2">
         <button type="submit" disabled={busy || classes.length === 0} className="btn btn-primary">
-          {busy ? 'Saving...' : isExamKind ? 'Schedule exam' : 'Save assignment'}
+          {busy
+            ? 'Saving...'
+            : isExamKind
+              ? `Schedule ${classworkSingularLabel(type).toLowerCase()}`
+              : `Save ${classworkSingularLabel(type).toLowerCase()}`}
         </button>
       </div>
     </form>

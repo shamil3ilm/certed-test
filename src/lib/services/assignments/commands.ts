@@ -5,6 +5,7 @@ import { auditPrivilegedAction } from '@/lib/services/service-helpers'
 import { notifyClassRoleBestEffort } from '@/lib/services/notifications'
 import { PermissionError, NotFoundError } from '@/lib/errors'
 import { throttleWrite } from '@/lib/security/throttle'
+import { DEFAULT_ASSIGNMENT_TYPE, classworkSingularLabel } from '@/lib/assignments/types'
 import {
   callEditAssignmentAndReclassify as editAssignmentAndReclassify,
   insertAssignment,
@@ -50,8 +51,8 @@ export async function createAssignment(actor: Profile, input: CreateAssignmentIn
     topic: input.topic ?? null,
     max_marks: input.max_marks ?? null,
     enforce_deadline: input.enforce_deadline ?? false,
-    type: input.type ?? 'assignment',
-    expects_submission: input.expects_submission ?? defaultExpectsSubmission(input.type ?? 'assignment'),
+    type: input.type ?? DEFAULT_ASSIGNMENT_TYPE,
+    expects_submission: input.expects_submission ?? defaultExpectsSubmission(input.type ?? DEFAULT_ASSIGNMENT_TYPE),
     ends_at: input.ends_at ?? null,
     status: 'active',
     created_by: actor.id,
@@ -68,9 +69,9 @@ export async function createAssignment(actor: Profile, input: CreateAssignmentIn
  * never fail creation.
  */
 async function notifyClassOfAssignment(assignment: Assignment, actorId: string): Promise<void> {
-  // "New exam: ..." / "New quiz: ..." reads better than a blanket "assignment" for
+  // "New exam: ..." / "New practice sheet: ..." reads better than a blanket "assignment" for
   // the typed kinds; the notification's routing `kind` stays 'assignment'.
-  const label = assignment.type === 'assignment' ? 'assignment' : assignment.type
+  const label = classworkSingularLabel(assignment.type).toLowerCase()
   await notifyClassRoleBestEffort(
     assignment.class_id,
     ['students', 'tutors', 'mentors'],
@@ -121,11 +122,14 @@ async function notifyClassOfAssignmentChange(
 ): Promise<void> {
   const dueMoved =
     patch.due_date !== undefined && new Date(patch.due_date).getTime() !== new Date(existing.due_date).getTime()
-  const marksChanged = patch.max_marks !== undefined && Number(patch.max_marks) !== Number(existing.max_marks)
+  const prevMarks = existing.max_marks != null ? Number(existing.max_marks) : null
+  const nextMarks =
+    patch.max_marks !== undefined ? (patch.max_marks != null ? Number(patch.max_marks) : null) : prevMarks
+  const marksChanged = patch.max_marks !== undefined && nextMarks !== prevMarks
   if (!dueMoved && !marksChanged) return
   const changes = [
     dueMoved ? `now due ${new Date(patch.due_date as string).toISOString().slice(0, 10)}` : null,
-    marksChanged ? `now out of ${patch.max_marks}` : null,
+    marksChanged ? (nextMarks != null ? `now out of ${nextMarks}` : 'max marks removed') : null,
   ].filter(Boolean)
   await notifyClassRoleBestEffort(
     existing.class_id,

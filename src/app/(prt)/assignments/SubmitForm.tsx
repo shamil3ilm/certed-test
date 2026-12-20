@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { checkDriveLink } from '@/lib/drive-link'
 import { assertActionOk } from '../action-client'
 import { useUI } from '../Providers'
+import { AlertBanner } from '@/lib/ui'
+import { Input } from '../form'
 import { AttachmentUploader } from '../AttachmentUploader'
 import { AttachmentList, type AttachmentView } from '../AttachmentList'
 import { MAX_ATTACHMENTS_PER_OWNER } from '@/lib/attachments/validation'
@@ -62,6 +64,8 @@ export function SubmitForm({
       try {
         assertActionOk(await submitLinkAction(formData), 'Could not submit')
         setUrl('')
+        setSubmission(null)
+        setAttachments([])
         toast('Submitted', 'success')
         router.refresh()
       } catch (submitError) {
@@ -95,7 +99,7 @@ export function SubmitForm({
       <details className="text-xs">
         <summary className="cursor-pointer text-slate-600">or submit a Google Drive link instead</summary>
         <form onSubmit={onSubmitLink} className="mt-1.5 space-y-1.5">
-          <input
+          <Input
             type="url"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
@@ -103,7 +107,7 @@ export function SubmitForm({
             aria-label="Google Drive link"
             required
             disabled={isPending}
-            className="min-w-0 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+            className="bg-white py-1.5"
           />
           <button type="submit" disabled={isPending} className="btn btn-primary btn-sm">
             {isPending ? 'Submitting...' : 'Submit link'}
@@ -125,11 +129,7 @@ export function SubmitForm({
         </form>
       </details>
 
-      {error && (
-        <p role="alert" className="text-sm text-danger-ink">
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner tone="warning">{error}</AlertBanner>}
     </div>
   )
 }

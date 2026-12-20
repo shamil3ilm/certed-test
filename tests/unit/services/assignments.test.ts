@@ -36,7 +36,7 @@ const assignmentRow = {
   attachment_drive_link: null,
   topic: null,
   max_marks: 100,
-  type: 'assignment',
+  type: 'homework',
   expects_submission: true,
   ends_at: null,
   created_by: 'tutor-1',
@@ -85,7 +85,7 @@ describe('createAssignment', () => {
       ['students', 'tutors', 'mentors'],
       expect.objectContaining({
         kind: 'assignment',
-        title: 'New assignment: HW',
+        title: 'New homework: HW',
         body: 'Read ch.4',
         link: '/classroom/class-1/classwork#assignment-a-1',
       }),
@@ -134,7 +134,7 @@ describe('createAssignment API-input helpers', () => {
       topic: 'Chapter 1',
       max_marks: 100,
       enforce_deadline: false,
-      type: 'assignment',
+      type: 'homework',
       expects_submission: true,
       ends_at: null,
     })
@@ -444,15 +444,58 @@ describe('assignment action-input helpers', () => {
     ).toThrow(ValidationError)
   })
 
-  it('requires max marks on create and edit (so every assignment grades out of a total)', () => {
+  it('allows optional max marks for homework and practice_sheet, and requires them for assessments', () => {
+    const hwCreate = validateCreateAssignmentInput({
+      class_id: '550e8400-e29b-41d4-a716-446655440000',
+      title: 'HW',
+      due_date: '2026-07-20T00:00:00.000Z',
+      type: 'homework',
+    })
+    expect(hwCreate.max_marks).toBeNull()
+
+    const sheetCreate = validateCreateAssignmentInput({
+      class_id: '550e8400-e29b-41d4-a716-446655440000',
+      title: 'Sheet 1',
+      due_date: '2026-07-20T00:00:00.000Z',
+      type: 'practice_sheet',
+      max_marks: null,
+    })
+    expect(sheetCreate.max_marks).toBeNull()
+
+    for (const assessmentType of ['evaluation', 'quiz', 'exam'] as const) {
+      expect(() =>
+        validateCreateAssignmentInput({
+          class_id: '550e8400-e29b-41d4-a716-446655440000',
+          title: 'Assessment',
+          due_date: '2026-07-20T00:00:00.000Z',
+          type: assessmentType,
+        }),
+      ).toThrow(/max marks is required/i)
+    }
+
+    const hwEdit = validateEditAssignmentInput({
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      title: 'HW',
+      description: '',
+      due_date: '2026-07-20T00:00:00.000Z',
+      attachment_drive_link: '',
+      type: 'practice_sheet',
+      max_marks: '',
+    })
+    expect(hwEdit.patch.max_marks).toBeNull()
+
     expect(() =>
-      validateCreateAssignmentInput({
-        class_id: '550e8400-e29b-41d4-a716-446655440000',
-        title: 'HW',
+      validateEditAssignmentInput({
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        title: 'Eval 1',
+        description: '',
         due_date: '2026-07-20T00:00:00.000Z',
-        // max_marks omitted
+        attachment_drive_link: '',
+        type: 'evaluation',
+        max_marks: '',
       }),
-    ).toThrow(ValidationError)
+    ).toThrow(/max marks is required for evaluation/i)
+
     expect(() =>
       validateEditAssignmentInput({
         id: '550e8400-e29b-41d4-a716-446655440000',
@@ -460,9 +503,63 @@ describe('assignment action-input helpers', () => {
         description: '',
         due_date: '2026-07-20T00:00:00.000Z',
         attachment_drive_link: '',
-        max_marks: '', // blank
+        max_marks: '', // omitted type -> legacy safety guard
       }),
     ).toThrow(/max marks is required/i)
+
+    const maxAllowed = validateCreateAssignmentInput({
+      class_id: '550e8400-e29b-41d4-a716-446655440000',
+      title: 'Final Exam',
+      due_date: '2026-07-20T00:00:00.000Z',
+      type: 'exam',
+      max_marks: 100,
+    })
+    expect(maxAllowed.max_marks).toBe(100)
+
+    expect(() =>
+      validateCreateAssignmentInput({
+        class_id: '550e8400-e29b-41d4-a716-446655440000',
+        title: 'HW',
+        due_date: '2026-07-20T00:00:00.000Z',
+        type: 'homework',
+        max_marks: 0,
+      }),
+    ).toThrow(/between 1 and 100/i)
+
+    expect(() =>
+      validateCreateAssignmentInput({
+        class_id: '550e8400-e29b-41d4-a716-446655440000',
+        title: 'HW',
+        due_date: '2026-07-20T00:00:00.000Z',
+        type: 'homework',
+        max_marks: 101,
+      }),
+    ).toThrow(/between 1 and 100/i)
+
+    expect(() =>
+      validateEditAssignmentInput({
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        title: 'HW',
+        description: '',
+        due_date: '2026-07-20T00:00:00.000Z',
+        attachment_drive_link: '',
+        type: 'homework',
+        max_marks: '101',
+      }),
+    ).toThrow(/between 1 and 100/i)
+  })
+
+  it('notifies cleanly when optional max marks are removed on edit', async () => {
+    vi.mocked(createClient).mockResolvedValueOnce(makeClient({ data: assignmentRow, error: null }) as any)
+    vi.mocked(canWriteClass).mockResolvedValueOnce(true)
+    vi.mocked(createClient).mockResolvedValueOnce(makeClient({ data: [{ id: 'a-1' }], error: null }) as any)
+    await editAssignment(actor, 'a-1', { max_marks: null })
+    expect(notifyClassRoleBestEffort).toHaveBeenCalledWith(
+      'class-1',
+      ['students', 'tutors', 'mentors'],
+      expect.objectContaining({ title: 'Marks changed: HW', body: 'max marks removed' }),
+      'tutor-1',
+    )
   })
 
   it('delegates archive/edit action input through the service boundary', async () => {

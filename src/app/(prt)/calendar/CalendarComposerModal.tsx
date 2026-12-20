@@ -24,7 +24,7 @@ const TAB_META: Record<ComposerTab, { title: string; description: string }> = {
   },
   assignment: {
     title: 'Assignment / Exam',
-    description: 'Schedule an exam, quiz, test, or coursework assignment with a due date.',
+    description: 'Schedule a homework, practice sheet, evaluation, quiz, or exam.',
   },
   announcement: {
     title: 'Announcement',

@@ -5,8 +5,19 @@ import { useRouter } from 'next/navigation'
 import { requestJson } from '../api-client'
 import { Field, Input, Select, Textarea } from '../form'
 import { useUI } from '../Providers'
-import { CARD, cx } from '@/lib/ui'
-import { CLASSWORK_TYPES, defaultExpectsSubmission, isTimedAssessment, type ClassworkType } from './classwork-types'
+import { AlertBanner, CARD, cx } from '@/lib/ui'
+import {
+  CLASSWORK_TYPES,
+  DEFAULT_ASSIGNMENT_TYPE,
+  MAX_ASSIGNMENT_MARKS,
+  MIN_ASSIGNMENT_MARKS,
+  classworkSingularLabel,
+  defaultExpectsSubmission,
+  isMarksOptional,
+  isTimedAssessment,
+  validateMaxMarksInput,
+  type ClassworkType,
+} from './classwork-types'
 
 type ClassRow = { id: string; name: string }
 
@@ -43,7 +54,7 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
   const [maxMarks, setMaxMarks] = useState('')
   const [due, setDue] = useState('')
   const [endsAt, setEndsAt] = useState('')
-  const [type, setType] = useState<ClassworkType>('assignment')
+  const [type, setType] = useState<ClassworkType>(DEFAULT_ASSIGNMENT_TYPE)
   const [expectsSubmission, setExpectsSubmission] = useState(true)
   const [enforceDeadline, setEnforceDeadline] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -56,6 +67,13 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
     // Required fields are enforced natively (the submit event only fires once the
     // browser's constraint check passes); errors surface inline below, matching the
     // finance/submission forms rather than a toast.
+    const marksCheck = validateMaxMarksInput(maxMarks, type)
+    if (!marksCheck.ok) {
+      setError(marksCheck.error)
+      return
+    }
+    const parsedMarks = marksCheck.value ?? undefined
+
     setError(null)
     setBusy(true)
 
@@ -70,10 +88,10 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
           title,
           description: description || undefined,
           due_date: new Date(due).toISOString(),
-          ends_at: endsAt ? new Date(endsAt).toISOString() : undefined,
+          ends_at: showEndTime && endsAt ? new Date(endsAt).toISOString() : undefined,
           attachment_drive_link: brief.trim() || undefined,
           topic: topic.trim() || undefined,
-          max_marks: Number(maxMarks),
+          max_marks: parsedMarks,
           type,
           expects_submission: expectsSubmission,
           enforce_deadline: expectsSubmission ? enforceDeadline : false,
@@ -81,7 +99,7 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
       })
 
       const uploadWarning = file ? await uploadAssignmentPdf(created.id, file) : null
-      const createdLabel = CLASSWORK_TYPES.find((t) => t.value === type)?.label ?? 'Assignment'
+      const createdLabel = classworkSingularLabel(type)
 
       setTitle('')
       setDescription('')
@@ -90,7 +108,7 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
       setMaxMarks('')
       setDue('')
       setEndsAt('')
-      setType('assignment')
+      setType(DEFAULT_ASSIGNMENT_TYPE)
       setExpectsSubmission(true)
       setEnforceDeadline(false)
       setFile(null)
@@ -107,8 +125,9 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
     }
   }
 
-  const typeLabel = CLASSWORK_TYPES.find((t) => t.value === type)?.label ?? 'Assignment'
+  const typeLabel = classworkSingularLabel(type)
   const showEndTime = isTimedAssessment(type)
+  const marksOptional = isMarksOptional(type)
 
   return (
     <form onSubmit={onSubmit} className={cx(CARD, 'mt-4 space-y-3 p-4')}>
@@ -120,6 +139,7 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
             const next = event.target.value as ClassworkType
             setType(next)
             setExpectsSubmission(defaultExpectsSubmission(next))
+            if (!isTimedAssessment(next)) setEndsAt('')
           }}
         >
           {CLASSWORK_TYPES.map((option) => (
@@ -148,11 +168,17 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="e.g. Chapter 4 worksheet"
+          maxLength={200}
           required
         />
       </Field>
       <Field label="Description (optional)">
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} />
+        <Textarea
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          rows={2}
+          maxLength={5000}
+        />
       </Field>
       <Field
         label="Brief link (optional)"
@@ -175,13 +201,19 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
       </Field>
       <div className="flex flex-wrap gap-3">
         <Field label="Topic (optional)" className="min-w-[10rem] flex-1" hint="e.g. Algebra - groups classwork">
-          <Input value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="Unit / chapter" />
+          <Input
+            value={topic}
+            onChange={(event) => setTopic(event.target.value)}
+            placeholder="Unit / chapter"
+            maxLength={60}
+          />
         </Field>
-        <Field label="Max marks" className="w-32">
+        <Field label={marksOptional ? 'Max marks (optional)' : 'Max marks'} className="w-36">
           <Input
             type="number"
-            required
-            min="1"
+            required={!marksOptional}
+            min={MIN_ASSIGNMENT_MARKS}
+            max={MAX_ASSIGNMENT_MARKS}
             step="0.5"
             value={maxMarks}
             onChange={(event) => setMaxMarks(event.target.value)}
@@ -223,11 +255,7 @@ export function AssignmentForm({ classes }: { classes: ClassRow[] }) {
           Close submissions after the due date (block late work)
         </label>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-danger-ink">
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner tone="warning">{error}</AlertBanner>}
       <button type="submit" disabled={busy} className="btn btn-primary">
         {busy ? 'Creating...' : 'Create'}
       </button>

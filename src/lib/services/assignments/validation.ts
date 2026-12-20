@@ -2,7 +2,13 @@ import { ValidationError } from '@/lib/errors'
 import { createAssignmentSchema } from '@/lib/validation/assignment'
 import { linkUrl } from '@/lib/validation/url'
 import { titleField } from '@/lib/validation/fields'
-import { ASSIGNMENT_TYPES, defaultExpectsSubmission, type AssignmentType } from '@/lib/assignments/types'
+import {
+  ASSIGNMENT_TYPES,
+  DEFAULT_ASSIGNMENT_TYPE,
+  defaultExpectsSubmission,
+  validateMaxMarksInput,
+  type AssignmentType,
+} from '@/lib/assignments/types'
 import { z } from 'zod'
 
 /** Raw API/form values -> trusted inputs. Pure: no IO, no authorization. */
@@ -94,9 +100,9 @@ export function validateArchiveAssignmentInput(input: ArchiveAssignmentActionInp
 export function validateCreateAssignmentInput(input: CreateAssignmentApiInput): CreateAssignmentInput {
   const parsed = createAssignmentSchema.safeParse(input)
   if (!parsed.success) {
-    throw new ValidationError('Invalid assignment data')
+    throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid assignment data')
   }
-  const type = parsed.data.type ?? 'assignment'
+  const type = parsed.data.type ?? DEFAULT_ASSIGNMENT_TYPE
   const expectsSubmission = parsed.data.expects_submission ?? defaultExpectsSubmission(type)
   const dueIso = new Date(parsed.data.due_date).toISOString()
   let endsAt: string | null = null
@@ -119,6 +125,12 @@ export function validateCreateAssignmentInput(input: CreateAssignmentApiInput): 
     expects_submission: expectsSubmission,
     ends_at: endsAt,
   }
+}
+
+function parseEditMaxMarks(rawMax: string, resolvedType: AssignmentType | null): number | null {
+  const result = validateMaxMarksInput(rawMax, resolvedType)
+  if (!result.ok) throw new ValidationError(result.error)
+  return result.value
 }
 
 export function validateEditAssignmentInput(input: EditAssignmentActionInput): {
@@ -148,29 +160,23 @@ export function validateEditAssignmentInput(input: EditAssignmentActionInput): {
     ends_at: input.ends_at != null && String(input.ends_at) !== '' ? String(input.ends_at) : undefined,
   })
   if (!parsed.success) {
-    throw new ValidationError('Invalid assignment update data')
+    throw new ValidationError(parsed.error.issues[0]?.message ?? 'Invalid assignment update data')
   }
   const brief = parsed.data.attachment_drive_link
   if (brief && !linkUrl.safeParse(brief).success) {
     throw new ValidationError('Invalid assignment attachment link')
   }
-  // max_marks is REQUIRED so every assignment grades out of a total. Blank or a
-  // non-positive value is rejected; it must fit the numeric(6,2) column.
-  const rawMax = String(input.max_marks ?? '').trim()
-  if (!rawMax) throw new ValidationError('Max marks is required')
-  const max_marks = Number(rawMax)
-  if (Number.isNaN(max_marks) || max_marks <= 0 || max_marks > 9999.99) {
-    throw new ValidationError('Max marks must be a positive number')
-  }
+  const resolvedType = hasTypeFields ? (parsed.data.type ?? DEFAULT_ASSIGNMENT_TYPE) : null
+  const max_marks = parseEditMaxMarks(String(input.max_marks ?? '').trim(), resolvedType)
   const dueIso = new Date(parsed.data.due_date).toISOString()
   const enforceDeadline = parseCheckbox(input.enforce_deadline)
 
   // Classwork-type fields are only patched when the (updated) form sends them, so an
   // older client that omits them leaves type/submission/window untouched rather than
-  // silently reverting an exam to a plain assignment.
+  // silently reverting an exam to a plain homework.
   const typePatch: { type?: AssignmentType; expects_submission?: boolean; ends_at?: string | null } = {}
   if (hasTypeFields) {
-    const type = parsed.data.type ?? 'assignment'
+    const type = parsed.data.type ?? DEFAULT_ASSIGNMENT_TYPE
     const expectsSubmission = parseCheckbox(input.expects_submission)
     let endsAt: string | null = null
     if (parsed.data.ends_at) {

@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { Field, Input } from '../form'
 
 export interface BaseGradeFormProps {
   maxMarks: number | null
+  marksOptional?: boolean
   score: number | null
   feedback: string | null
   busy?: boolean
@@ -15,7 +17,15 @@ export interface BaseGradeFormProps {
  * Shared form layout, score input validation, feedback field, and re-seeding
  * behavior for both digital (GradeForm) and in-person (ResultGradeForm) grading.
  */
-export function BaseGradeForm({ maxMarks, score, feedback, busy = false, onSubmit, extraActions }: BaseGradeFormProps) {
+export function BaseGradeForm({
+  maxMarks,
+  marksOptional = false,
+  score,
+  feedback,
+  busy = false,
+  onSubmit,
+  extraActions,
+}: BaseGradeFormProps) {
   const [scoreValue, setScoreValue] = useState(score != null ? String(Number(score)) : '')
   const [feedbackValue, setFeedbackValue] = useState(feedback ?? '')
 
@@ -38,9 +48,8 @@ export function BaseGradeForm({ maxMarks, score, feedback, busy = false, onSubmi
 
   return (
     <form onSubmit={handleSubmit} className="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
-      <label className="text-xs font-medium text-slate-600">
-        Mark {maxMarks != null && <span className="text-slate-600">/ {Number(maxMarks)}</span>}
-        <input
+      <Field label={<>Mark {maxMarks != null && <span className="text-slate-600">/ {Number(maxMarks)}</span>}</>}>
+        <Input
           type="number"
           step="0.5"
           min="0"
@@ -48,27 +57,32 @@ export function BaseGradeForm({ maxMarks, score, feedback, busy = false, onSubmi
           value={scoreValue}
           onChange={(event) => setScoreValue(event.target.value)}
           placeholder="-"
-          className="mt-1 block w-24 rounded border px-2 py-1 text-sm"
+          className="w-24 py-1"
         />
-      </label>
-      <label className="min-w-[12rem] flex-1 text-xs font-medium text-slate-600">
-        Feedback (optional)
-        <input
+      </Field>
+      <Field label="Feedback (optional)" className="min-w-[12rem] flex-1">
+        <Input
           value={feedbackValue}
           onChange={(event) => setFeedbackValue(event.target.value)}
           placeholder="Well done - recheck Q5."
-          className="mt-1 block w-full rounded border px-2 py-1 text-sm"
+          maxLength={2000}
+          className="py-1"
         />
-      </label>
+      </Field>
       <button type="submit" disabled={busy} className="btn btn-sm btn-primary">
         {busy ? 'Saving...' : 'Save mark'}
       </button>
       {extraActions}
-      {maxMarks == null && (
-        <p className="w-full text-xs text-warning-ink">
-          No max marks set - edit the assignment to grade out of a total.
-        </p>
-      )}
+      {maxMarks == null &&
+        (marksOptional ? (
+          <p className="w-full text-xs text-slate-600">
+            No max marks cap set for this type. Enter a numeric mark to record a grade.
+          </p>
+        ) : (
+          <p className="w-full text-xs text-warning-ink">
+            No max marks set - edit the assignment to grade out of a total.
+          </p>
+        ))}
     </form>
   )
 }

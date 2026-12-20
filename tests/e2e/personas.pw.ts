@@ -85,7 +85,7 @@ test('TUTOR -- creates an assignment, grades homework + comments on it', async (
 
   // Create an assignment
   await page.goto(`/classroom/${SEED.math}/classwork`)
-  const af = page.locator('form:has-text("Create assignment")')
+  const af = page.locator('form:has-text("Create homework")')
   await af.getByPlaceholder('e.g. Chapter 4 worksheet').fill('E2E Persona HW')
   await af.locator('input[type=datetime-local]').fill('2026-12-05T10:00')
   await af.getByPlaceholder('e.g. 20').fill('20') // max marks is required
@@ -120,7 +120,7 @@ test('TUTOR -- marks attendance and adds a reminder', async ({ page }, testInfo)
   await page.goto('/dashboard')
   await page.getByRole('button', { name: '+ Add' }).click()
   await page.getByPlaceholder('Reminder title...').fill(reminder)
-  await page.locator('input[name=remind_at]').fill('2026-12-10T09:00')
+  await page.locator('input[name=remind_at]').fill('2031-12-10T09:00')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText(reminder)).toBeVisible()
 })

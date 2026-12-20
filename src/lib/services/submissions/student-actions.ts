@@ -69,6 +69,9 @@ function mapReplaceSubmissionError(message: string): Error {
 export async function recordSubmission(actor: Profile, input: RecordSubmissionInput): Promise<Submission> {
   const assignment = await getAssignment(input.assignment_id)
   if (!assignment || assignment.status !== 'active') throw new NotFoundError('Assignment not found')
+  if (assignment.expects_submission === false) {
+    throw new ValidationError('This classwork does not accept online submissions.')
+  }
 
   // Hard deadline: when the tutor enabled it, no new submission or resubmission is
   // accepted once the due instant has passed. Default assignments (enforce_deadline

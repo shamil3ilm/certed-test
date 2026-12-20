@@ -166,7 +166,13 @@ export async function updateAssignment(id: string, patch: AssignmentPatch): Prom
   assertMutated(result, 'assignments.update', 'Assignment not found')
 }
 
-export type AssignmentBrief = { id: string; title: string; class_id: string; due_date: string }
+export type AssignmentBrief = {
+  id: string
+  title: string
+  class_id: string
+  due_date: string
+  expects_submission?: boolean
+}
 
 /**
  * Active assignments for a set of classes, SERVICE-ROLE and therefore NOT
@@ -182,7 +188,7 @@ export async function selectActiveAssignmentsByClassIdsAsService(classIds: strin
   const admin = createAdminClient()
   const { data, error } = await admin
     .from('assignments')
-    .select('id, title, class_id, due_date')
+    .select('id, title, class_id, due_date, expects_submission')
     .in('class_id', classIds)
     .eq('status', 'active')
   // Fail loud, like the report-card AsService reads: a transient DB error must

@@ -89,7 +89,7 @@ test('an assignment whose deadline moves, and which is then withdrawn, tells the
 
   for (const email of ['student@mock.test', 'mentor@mock.test']) {
     const feed = await feedOf(page, email)
-    expect(feed, `${email}: new`).toContain(`New assignment: ${title}`)
+    expect(feed, `${email}: new`).toContain(`New homework: ${title}`)
     expect(feed, `${email}: due date`).toContain(`Due date changed: ${title}`)
     expect(feed, `${email}: withdrawn`).toContain(`Assignment withdrawn: ${title}`)
   }

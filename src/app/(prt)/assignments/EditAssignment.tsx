@@ -3,9 +3,19 @@
 import { useState, useTransition } from 'react'
 import { assertActionOk } from '../action-client'
 import { Field, Input, Select, Textarea } from '../form'
+import { AlertBanner } from '@/lib/ui'
 import { editAssignmentAction } from './manage-actions'
 import { isoToDatetimeLocal } from '@/lib/time/format'
-import { CLASSWORK_TYPES, isTimedAssessment, type ClassworkType } from './classwork-types'
+import {
+  CLASSWORK_TYPES,
+  MAX_ASSIGNMENT_MARKS,
+  MIN_ASSIGNMENT_MARKS,
+  defaultExpectsSubmission,
+  isMarksOptional,
+  isTimedAssessment,
+  validateMaxMarksInput,
+  type ClassworkType,
+} from './classwork-types'
 
 export function EditAssignment({
   assignment,
@@ -38,6 +48,7 @@ export function EditAssignment({
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const showEndTime = isTimedAssessment(type)
+  const marksOptional = isMarksOptional(type)
 
   // Re-seed every field from the CURRENT props each time the editor opens, not
   // once at mount: this instance is keyed by assignment.id and survives the
@@ -61,6 +72,12 @@ export function EditAssignment({
   function submit(event: React.FormEvent) {
     event.preventDefault()
     // Required fields are enforced natively; save errors surface inline below.
+    const marksCheck = validateMaxMarksInput(maxMarks, type)
+    if (!marksCheck.ok) {
+      setError(marksCheck.error)
+      return
+    }
+    const rawMarks = maxMarks.trim()
     setError(null)
 
     const formData = new FormData()
@@ -68,10 +85,10 @@ export function EditAssignment({
     formData.set('title', title.trim())
     formData.set('description', description)
     formData.set('due_date', new Date(due).toISOString())
-    formData.set('ends_at', endsAt ? new Date(endsAt).toISOString() : '')
+    formData.set('ends_at', showEndTime && endsAt ? new Date(endsAt).toISOString() : '')
     formData.set('attachment_drive_link', brief.trim())
     formData.set('topic', topic.trim())
-    formData.set('max_marks', maxMarks.trim())
+    formData.set('max_marks', rawMarks)
     formData.set('type', type)
     formData.set('expects_submission', expectsSubmission ? 'on' : '')
     formData.set('enforce_deadline', expectsSubmission && enforceDeadline ? 'on' : '')
@@ -97,7 +114,15 @@ export function EditAssignment({
   return (
     <form onSubmit={submit} className="mt-3 w-full space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
       <Field label="Type">
-        <Select value={type} onChange={(event) => setType(event.target.value as ClassworkType)}>
+        <Select
+          value={type}
+          onChange={(event) => {
+            const next = event.target.value as ClassworkType
+            setType(next)
+            setExpectsSubmission(defaultExpectsSubmission(next))
+            if (!isTimedAssessment(next)) setEndsAt('')
+          }}
+        >
           {CLASSWORK_TYPES.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -106,10 +131,15 @@ export function EditAssignment({
         </Select>
       </Field>
       <Field label="Title">
-        <Input value={title} onChange={(event) => setTitle(event.target.value)} required />
+        <Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required />
       </Field>
       <Field label="Description (optional)">
-        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} />
+        <Textarea
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          rows={2}
+          maxLength={5000}
+        />
       </Field>
       <Field label={showEndTime ? 'Starts' : 'Due'}>
         <Input type="datetime-local" value={due} onChange={(event) => setDue(event.target.value)} required />
@@ -122,12 +152,12 @@ export function EditAssignment({
       <Field label="Topic (optional)">
         <Input value={topic} onChange={(event) => setTopic(event.target.value)} maxLength={60} />
       </Field>
-      <Field label="Max marks">
+      <Field label={marksOptional ? 'Max marks (optional)' : 'Max marks'}>
         <Input
           type="number"
-          required
-          min={1}
-          max={9999.99}
+          required={!marksOptional}
+          min={MIN_ASSIGNMENT_MARKS}
+          max={MAX_ASSIGNMENT_MARKS}
           step="0.5"
           value={maxMarks}
           onChange={(event) => setMaxMarks(event.target.value)}
@@ -157,11 +187,7 @@ export function EditAssignment({
           Close submissions after the due date (block late work)
         </label>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-danger-ink">
-          {error}
-        </p>
-      )}
+      {error && <AlertBanner tone="warning">{error}</AlertBanner>}
       <div className="flex gap-2">
         <button type="submit" disabled={isPending} className="btn btn-sm btn-primary">
           {isPending ? 'Saving...' : 'Save'}

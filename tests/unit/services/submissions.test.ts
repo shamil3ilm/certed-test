@@ -143,6 +143,18 @@ describe('recordSubmission', () => {
     expect(createClient).not.toHaveBeenCalled()
   })
 
+  it('rejects submissions for offline assessment types (expects_submission = false)', async () => {
+    vi.mocked(getAssignment).mockResolvedValueOnce({
+      ...activeAssignment,
+      type: 'exam',
+      expects_submission: false,
+    } as any)
+    await expect(recordSubmission(student, { assignment_id: 'a-1', drive_link: 'https://x' })).rejects.toBeInstanceOf(
+      ValidationError,
+    )
+    expect(createClient).not.toHaveBeenCalled()
+  })
+
   it('still accepts a late submission when the deadline is NOT enforced (default)', async () => {
     vi.mocked(getAssignment).mockResolvedValueOnce({
       ...activeAssignment,

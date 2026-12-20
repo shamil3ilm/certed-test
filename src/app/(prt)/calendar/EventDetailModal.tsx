@@ -8,7 +8,7 @@ import { COLORS } from './calendar-config'
 import type { EventDetail, Opt } from './calendar-types'
 import { ExternalActionLink } from '@/lib/ui'
 import { safeExternalHref } from '@/lib/validation/url'
-import { classworkTypeLabel } from '@/lib/assignments/types'
+import { classworkSingularLabel } from '@/lib/assignments/types'
 
 export function EventDetailModal({
   info,
@@ -28,7 +28,7 @@ export function EventDetailModal({
         ? `Class (${info.sessionType})`
         : 'Class'
       : info.type
-        ? classworkTypeLabel(info.type)
+        ? classworkSingularLabel(info.type)
         : info.source === 'exam' || info.kind === 'exam'
           ? 'Exam'
           : info.source === 'assignment' || info.kind === 'assignment'

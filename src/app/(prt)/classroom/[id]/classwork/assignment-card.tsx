@@ -6,7 +6,7 @@ import { Badge, Card, statusLabel, submissionLabel, submissionTone } from '@/lib
 import { ConfirmSubmit } from '../../../ConfirmSubmit'
 import { SubmitButton } from '../../../form'
 import { EditAssignment } from '../../../assignments/EditAssignment'
-import { classworkTypeLabel } from '../../../assignments/classwork-types'
+import { classworkSingularLabel, isMarksOptional } from '../../../assignments/classwork-types'
 import { SubmitForm } from '../../../assignments/SubmitForm'
 import { WithdrawButton } from '../../../assignments/WithdrawButton'
 import { archiveAssignmentAction } from '../../../assignments/manage-actions'
@@ -52,27 +52,39 @@ export async function AssignmentCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-medium text-slate-900">{assignment.title}</h3>
-            {assignment.type !== 'assignment' && <Badge tone="success">{classworkTypeLabel(assignment.type)}</Badge>}
+            {assignment.type && <Badge tone="success">{classworkSingularLabel(assignment.type)}</Badge>}
             {assignment.topic && <Badge tone="primary">{assignment.topic}</Badge>}
             {assignment.max_marks != null ? (
               <span className="text-xs text-slate-600">/ {Number(assignment.max_marks)} marks</span>
             ) : (
-              data.canManageContent && <Badge tone="warning">No max marks - Edit to set</Badge>
+              data.canManageContent &&
+              !isMarksOptional(assignment.type) && <Badge tone="warning">No max marks - Edit to set</Badge>
             )}
           </div>
           {assignment.description && <p className="mt-1 text-sm text-slate-600">{assignment.description}</p>}
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
             <span>
-              due <LocalTime iso={assignment.due_date} />
+              {assignment.expects_submission ? 'due ' : 'on '}
+              <LocalTime iso={assignment.due_date} />
+              {assignment.ends_at && (
+                <>
+                  {' '}
+                  &ndash; <LocalTime iso={assignment.ends_at} mode="time" />
+                </>
+              )}
             </span>
             {assignment.status === 'archived' && <span>- archived</span>}
             {assignment.status === 'active' &&
               assignment.enforce_deadline &&
               (deadlineClosed ? <Badge tone="danger">Closed</Badge> : <span>- closes at deadline</span>)}
-            {assignment.status === 'active' && !submission && Date.parse(assignment.due_date) < data.now && (
-              <Badge tone="danger">Overdue</Badge>
-            )}
-            {assignment.status === 'active' &&
+            {data.isStudent &&
+              assignment.expects_submission &&
+              assignment.status === 'active' &&
+              !submission &&
+              Date.parse(assignment.due_date) < data.now && <Badge tone="danger">Overdue</Badge>}
+            {data.isStudent &&
+              assignment.expects_submission &&
+              assignment.status === 'active' &&
               !submission &&
               Date.parse(assignment.due_date) >= data.now &&
               Date.parse(assignment.due_date) - data.now < 172800000 && <Badge tone="warning">Due soon</Badge>}
@@ -136,113 +148,136 @@ export async function AssignmentCard({
 
       {data.isStudent && (assignment.status === 'active' || submission || submissionHistory.length > 0) && (
         <div className="mt-3 border-t border-slate-100 pt-3">
-          {submission ? (
-            <div className="text-sm">
-              <p>
-                Your submission:{' '}
-                <Badge tone={submissionTone(submission.status)}>{submissionLabel(submission.status)}</Badge> (
-                <LocalTime iso={submission.submitted_at} />)
-                {submission.score == null && assignment.status === 'active' && !deadlineClosed && (
-                  <> - resubmit below to replace, or withdraw it.</>
+          {!assignment.expects_submission ? (
+            submission?.score != null ? (
+              <p className="rounded-lg bg-success-surface px-2.5 py-1.5 text-sm text-success-ink">
+                <span className="font-semibold">
+                  Marked:{' '}
+                  {formatMark(
+                    Number(submission.score),
+                    assignment.max_marks != null ? Number(assignment.max_marks) : null,
+                  )}
+                </span>
+                {submission.feedback && (
+                  <span className="mt-0.5 block text-success-ink">&quot;{submission.feedback}&quot;</span>
                 )}
               </p>
-              {submission.score == null && assignment.status === 'active' && !deadlineClosed && (
-                <div className="mt-1">
-                  <WithdrawButton submissionId={submission.id} />
-                </div>
-              )}
-              {submission.score != null && (
-                <p className="mt-2 rounded-lg bg-success-surface px-2.5 py-1.5 text-success-ink">
-                  <span className="font-semibold">
-                    Marked:{' '}
-                    {formatMark(
-                      Number(submission.score),
-                      assignment.max_marks != null ? Number(assignment.max_marks) : null,
+            ) : (
+              <p className="text-sm text-slate-600">
+                In-person {classworkSingularLabel(assignment.type).toLowerCase()} - marks appear here once graded.
+              </p>
+            )
+          ) : (
+            <>
+              {submission ? (
+                <div className="text-sm">
+                  <p>
+                    Your submission:{' '}
+                    <Badge tone={submissionTone(submission.status)}>{submissionLabel(submission.status)}</Badge> (
+                    <LocalTime iso={submission.submitted_at} />)
+                    {submission.score == null && assignment.status === 'active' && !deadlineClosed && (
+                      <> - resubmit below to replace, or withdraw it.</>
                     )}
-                  </span>
-                  {submission.feedback && (
-                    <span className="mt-0.5 block text-success-ink">&quot;{submission.feedback}&quot;</span>
+                  </p>
+                  {submission.score == null && assignment.status === 'active' && !deadlineClosed && (
+                    <div className="mt-1">
+                      <WithdrawButton submissionId={submission.id} />
+                    </div>
                   )}
-                </p>
-              )}
-              {safeExternalHref(submission.drive_link) && (
-                <a
-                  href={safeExternalHref(submission.drive_link)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 inline-flex max-w-full items-center gap-1 text-xs font-medium text-primary hover:underline"
-                  title={submission.file_name ?? undefined}
-                >
-                  <span className="truncate">{submission.file_name ?? 'Open your submission'}</span>
-                </a>
-              )}
-              {submissionAttachments.length > 0 && (
-                <div className="mt-2">
-                  <p className="mb-1 text-xs font-medium text-slate-600">Uploaded files</p>
-                  <AttachmentList attachments={submissionAttachments} />
+                  {submission.score != null && (
+                    <p className="mt-2 rounded-lg bg-success-surface px-2.5 py-1.5 text-success-ink">
+                      <span className="font-semibold">
+                        Marked:{' '}
+                        {formatMark(
+                          Number(submission.score),
+                          assignment.max_marks != null ? Number(assignment.max_marks) : null,
+                        )}
+                      </span>
+                      {submission.feedback && (
+                        <span className="mt-0.5 block text-success-ink">&quot;{submission.feedback}&quot;</span>
+                      )}
+                    </p>
+                  )}
+                  {safeExternalHref(submission.drive_link) && (
+                    <a
+                      href={safeExternalHref(submission.drive_link)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex max-w-full items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      title={submission.file_name ?? undefined}
+                    >
+                      <span className="truncate">{submission.file_name ?? 'Open your submission'}</span>
+                    </a>
+                  )}
+                  {submissionAttachments.length > 0 && (
+                    <div className="mt-2">
+                      <p className="mb-1 text-xs font-medium text-slate-600">Uploaded files</p>
+                      <AttachmentList attachments={submissionAttachments} />
+                    </div>
+                  )}
                 </div>
+              ) : (
+                <p className="text-sm text-slate-600">Not submitted yet.</p>
               )}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-600">Not submitted yet.</p>
-          )}
 
-          {submissionHistory.length > 0 && (
-            <details className="mt-2 rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs">
-              <summary className="cursor-pointer font-medium text-slate-600">
-                {submissionHistory.length} earlier submission{submissionHistory.length > 1 ? 's' : ''}
-              </summary>
-              <ul className="mt-2 space-y-1">
-                {submissionHistory.map((prior) => (
-                  <li key={prior.id} className="flex items-center justify-between gap-2">
-                    <span className="text-slate-600">
-                      <LocalTime iso={prior.submitted_at} /> - {statusLabel(prior.status)}
-                    </span>
-                    {safeExternalHref(prior.drive_link) && (
-                      <a
-                        href={safeExternalHref(prior.drive_link)!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="max-w-[12rem] truncate font-medium text-primary hover:underline"
-                        title={prior.file_name ?? undefined}
-                      >
-                        {prior.file_name ?? 'Open'}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+              {submissionHistory.length > 0 && (
+                <details className="mt-2 rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2 text-xs">
+                  <summary className="cursor-pointer font-medium text-slate-600">
+                    {submissionHistory.length} earlier submission{submissionHistory.length > 1 ? 's' : ''}
+                  </summary>
+                  <ul className="mt-2 space-y-1">
+                    {submissionHistory.map((prior) => (
+                      <li key={prior.id} className="flex items-center justify-between gap-2">
+                        <span className="text-slate-600">
+                          <LocalTime iso={prior.submitted_at} /> - {statusLabel(prior.status)}
+                        </span>
+                        {safeExternalHref(prior.drive_link) && (
+                          <a
+                            href={safeExternalHref(prior.drive_link)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="max-w-[12rem] truncate font-medium text-primary hover:underline"
+                            title={prior.file_name ?? undefined}
+                          >
+                            {prior.file_name ?? 'Open'}
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
 
-          {assignment.status !== 'active' ? (
-            <p className="mt-2 text-xs text-slate-600">
-              This assignment has been archived by your tutor - your submission and mark above are read-only.
-            </p>
-          ) : submission && submission.score != null ? (
-            <p className="mt-2 text-xs text-slate-600">
-              Graded. Need to submit again? Ask your tutor in the comments below - only they can reopen it for
-              resubmission.
-            </p>
-          ) : deadlineClosed ? (
-            <p className="mt-2 text-xs text-slate-600">
-              Submissions are closed - the deadline for this assignment has passed.
-            </p>
-          ) : (
-            <SubmitForm
-              assignmentId={assignment.id}
-              submissionId={submission?.id ?? null}
-              initialAttachments={submissionAttachments}
-            />
-          )}
+              {assignment.status !== 'active' ? (
+                <p className="mt-2 text-xs text-slate-600">
+                  This assignment has been archived by your tutor - your submission and mark above are read-only.
+                </p>
+              ) : submission && submission.score != null ? (
+                <p className="mt-2 text-xs text-slate-600">
+                  Graded. Need to submit again? Ask your tutor in the comments below - only they can reopen it for
+                  resubmission.
+                </p>
+              ) : deadlineClosed ? (
+                <p className="mt-2 text-xs text-slate-600">
+                  Submissions are closed - the deadline for this assignment has passed.
+                </p>
+              ) : (
+                <SubmitForm
+                  assignmentId={assignment.id}
+                  submissionId={submission?.id ?? null}
+                  initialAttachments={submissionAttachments}
+                />
+              )}
 
-          {submission && (
-            <CommentThread
-              entityType="submission"
-              entityId={submission.id}
-              me={{ id: me.id, role: me.role }}
-              initialComments={submissionComments}
-            />
+              {submission && assignment.expects_submission && (
+                <CommentThread
+                  entityType="submission"
+                  entityId={submission.id}
+                  me={{ id: me.id, role: me.role }}
+                  initialComments={submissionComments}
+                />
+              )}
+            </>
           )}
         </div>
       )}
