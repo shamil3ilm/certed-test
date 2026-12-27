@@ -12,11 +12,20 @@ export const metadata: Metadata = {
   title: 'Online Tuition for CBSE & ICSE Students | Cert-Ed Academia',
   description:
     'Join personalised one-to-one online classes for CBSE and ICSE students. Flexible schedules, expert tutors, and exam-focused learning.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: 'Online Tuition for CBSE & ICSE Students | Cert-Ed Academia',
+    description:
+      'Join personalised one-to-one online classes for CBSE and ICSE students. Flexible schedules, expert tutors, and exam-focused learning.',
+    url: '/',
+    siteName: 'Cert-Ed Academia',
+    type: 'website',
+  },
 }
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex flex-col">
       <section className="relative overflow-hidden bg-white px-4 py-8 text-slate-900 md:py-12">
         <div className="pointer-events-none absolute left-0 top-0 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-secondary/20 blur-3xl" />
         <div className="pointer-events-none absolute right-0 top-0 h-[500px] w-[500px] translate-x-1/3 -translate-y-1/2 rounded-full bg-secondary/20 blur-3xl" />
@@ -51,6 +60,7 @@ export default function Home() {
                 src="/child-online-learning-cbse-icse-student-india-gcc.webp"
                 alt="Child attending one-to-one online tuition and writing notes on tablet"
                 fill
+                sizes="(max-width: 768px) 92vw, 600px"
                 className="h-auto w-full object-contain"
                 priority
               />

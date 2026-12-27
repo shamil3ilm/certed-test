@@ -13,9 +13,9 @@ test('marketing navbar, CTA, and footer links are interactive', async ({ page })
   await expect(page).toHaveURL(/\/classes$/)
 
   await page.goto(MARKETING_BASE_URL)
-  await page.getByRole('navigation').getByRole('link', { name: 'App', exact: true }).click()
-  await expect(page).toHaveURL(/\/app$/)
-  await expect(page.getByRole('link', { name: /Open App/i })).toHaveAttribute(
+  await page.getByRole('navigation').getByRole('link', { name: 'Classroom', exact: true }).click()
+  await expect(page).toHaveURL(/\/classroom$/)
+  await expect(page.getByRole('link', { name: /Open Classroom/i })).toHaveAttribute(
     'href',
     /^http:\/\/app\.localhost:\d+$|^https:\/\/app\./,
   )
@@ -56,8 +56,10 @@ test('marketing mobile navigation links are interactive', async ({ page }) => {
 })
 
 test('unknown paths on the marketing host return 404 in place without redirecting to the portal', async ({ page }) => {
-  const res = await page.goto(`${MARKETING_BASE_URL}/nonexistent-marketing-page`)
-  expect(res?.status()).toBe(404)
-  await expect(page).toHaveURL(`${MARKETING_BASE_URL}/nonexistent-marketing-page`)
-  await expect(page.getByText('Page not found')).toBeVisible()
+  for (const unknownPath of ['/nonexistent-marketing-page', '/online-classroom']) {
+    const res = await page.goto(`${MARKETING_BASE_URL}${unknownPath}`)
+    expect(res?.status()).toBe(404)
+    await expect(page).toHaveURL(`${MARKETING_BASE_URL}${unknownPath}`)
+    await expect(page.getByText('Page not found')).toBeVisible()
+  }
 })

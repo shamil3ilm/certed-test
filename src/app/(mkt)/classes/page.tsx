@@ -6,11 +6,20 @@ export const metadata: Metadata = {
   title: 'Classes & Curriculum | CBSE & ICSE Online Tuition',
   description:
     'Explore personalised one-to-one classes, flexible timings, and curriculum designed for CBSE and ICSE students.',
+  alternates: { canonical: '/classes' },
+  openGraph: {
+    title: 'Classes & Curriculum | CBSE & ICSE Online Tuition',
+    description:
+      'Explore personalised one-to-one classes, flexible timings, and curriculum designed for CBSE and ICSE students.',
+    url: '/classes',
+    siteName: 'Cert-Ed Academia',
+    type: 'website',
+  },
 }
 
 export default function Classes() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex flex-col">
       <section className="bg-white px-4 py-10 text-center text-slate-900">
         <h1 className="mb-6 text-4xl font-bold text-slate-900 md:text-5xl">Online Classes & Curriculum</h1>
         <p className="mx-auto max-w-2xl text-xl text-slate-600">

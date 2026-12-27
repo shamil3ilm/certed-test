@@ -24,7 +24,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const post = getBlogPost(slug)
   if (!post) return {}
-  return { title: post.seoTitle, description: post.seoDescription }
+  return {
+    title: post.seoTitle,
+    description: post.seoDescription,
+    alternates: { canonical: `/blogs/${slug}` },
+    openGraph: {
+      title: post.seoTitle,
+      description: post.seoDescription,
+      url: `/blogs/${slug}`,
+      siteName: 'Cert-Ed Academia',
+      type: 'article',
+      publishedTime: new Date(post.date).toISOString(),
+      images: [{ url: post.image }],
+    },
+  }
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -35,7 +48,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const { default: Post } = await import(`@/content/blog/${slug}.mdx`)
 
   return (
-    <div className="flex flex-col min-h-screen bg-white">
+    <div className="flex flex-col bg-white">
       <SectionWrapper>
         <div className="max-w-4xl mx-auto">
           <div className="mb-8">

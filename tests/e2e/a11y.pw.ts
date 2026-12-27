@@ -54,11 +54,24 @@ async function seriousViolations(page: Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).disableRules(BASELINED_RULES).analyze()
   return violations
     .filter((v) => v.impact != null && BLOCKING.has(v.impact))
-    .map((v) => `[${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node(s)) - ${v.helpUrl}`)
+    .map(
+      (v) =>
+        `[${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node(s): ${v.nodes.map((n) => n.target.join(',')).join('; ')}) - ${v.helpUrl}`,
+    )
 }
 
 test.describe('accessibility - no serious/critical WCAG 2 A/AA violations', () => {
-  for (const path of ['/', '/about', '/classes', '/contact', '/blogs', '/app']) {
+  for (const path of [
+    '/',
+    '/about',
+    '/classes',
+    '/contact',
+    '/blogs',
+    '/blogs/cbse-board-exam-preparation-tips',
+    '/blogs/cbse-icse-answer-writing-tips',
+    '/blogs/how-to-utilise-study-leave-during-exams',
+    '/classroom',
+  ]) {
     test(`marketing ${path}`, async ({ page }) => {
       await open(page, `${MARKETING}${path}`)
       const found = await seriousViolations(page)

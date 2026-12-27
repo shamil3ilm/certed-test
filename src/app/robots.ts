@@ -22,7 +22,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/api/', '/dashboard', '/admin', '/classroom', '/messages', '/settings', '/students', '/grading'],
+      disallow: ['/api/', '/dashboard', '/admin', '/messages', '/settings', '/students', '/grading'],
     },
     sitemap: `${SITE}/sitemap.xml`,
   }

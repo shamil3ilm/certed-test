@@ -6,11 +6,20 @@ export const metadata: Metadata = {
   title: 'About Us | Cert-Ed Academia',
   description:
     "Learn about Cert-Ed Academia's mission to provide personalised one-to-one online learning for students across India, UK and GCC.",
+  alternates: { canonical: '/about' },
+  openGraph: {
+    title: 'About Us | Cert-Ed Academia',
+    description:
+      "Learn about Cert-Ed Academia's mission to provide personalised one-to-one online learning for students across India, UK and GCC.",
+    url: '/about',
+    siteName: 'Cert-Ed Academia',
+    type: 'website',
+  },
 }
 
 export default function About() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex flex-col">
       <section className="bg-slate-50 px-4 py-10 text-center text-slate-900">
         <div className="mx-auto max-w-4xl">
           <h1 className="mb-6 text-4xl font-extrabold tracking-tight text-slate-900 md:text-5xl">
@@ -46,9 +55,9 @@ export default function About() {
               </p>
             </div>
           </div>
-          <div className="flex flex-1 items-center justify-center rounded-3xl border border-slate-100 bg-gradient-to-br from-primary/5 to-secondary/10 p-8 shadow-sm md:p-12">
+          <div className="flex w-full flex-1 items-center justify-center rounded-3xl border border-slate-100 bg-gradient-to-br from-primary/5 to-secondary/10 p-8 shadow-sm md:p-12">
             <div className="text-center">
-              <MARKETING_ABOUT_ICONS.team className="mx-auto mb-4 h-16 w-16 text-secondary" />
+              <MARKETING_ABOUT_ICONS.team className="mx-auto mb-4 h-16 w-16 text-secondary-ink" aria-hidden="true" />
               <p className="text-2xl font-bold text-slate-800">Transforming Lives Through Education</p>
             </div>
           </div>
@@ -59,7 +68,7 @@ export default function About() {
         <div className="flex flex-col items-center gap-6 md:flex-row-reverse">
           <div className="flex-1 space-y-6">
             <div className="mb-4 inline-flex items-center justify-center rounded-xl bg-secondary/10 p-3">
-              <MARKETING_ABOUT_ICONS.vision className="h-8 w-8 text-secondary" />
+              <MARKETING_ABOUT_ICONS.vision className="h-8 w-8 text-secondary-ink" aria-hidden="true" />
             </div>
             <h2 className="text-3xl font-bold text-slate-900">Our Vision</h2>
             <p className="text-lg leading-relaxed text-slate-700">
@@ -70,7 +79,7 @@ export default function About() {
           {/* Starts from the DARK end: the gradient runs to-br and the quote sits across the
               middle, so reversed the text began on #50b5e1 at 2.32:1 - under even the 3:1
               large-text floor - and opacity-90 took it lower again. */}
-          <div className="flex h-64 flex-1 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-secondary shadow-lg transition-transform duration-500 hover:scale-105 md:h-80">
+          <div className="flex h-64 w-full flex-1 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-secondary shadow-lg transition-transform duration-500 hover:scale-105 md:h-80">
             <p className="max-w-lg px-8 text-center text-2xl font-bold text-white">
               &quot;Building confidence and long-term academic success.&quot;
             </p>
@@ -103,7 +112,7 @@ export default function About() {
 
       <SectionWrapper id="team" className="bg-slate-50">
         <div className="flex flex-col items-center gap-6 md:flex-row">
-          <div className="flex-1">
+          <div className="w-full flex-1">
             <h2 className="mb-6 text-3xl font-bold text-slate-900">Our Team</h2>
             <p className="mb-6 text-lg leading-relaxed text-slate-700">
               Our tutors are trained in CBSE & ICSE curricula and selected for teaching clarity, empathy, and the
@@ -114,7 +123,7 @@ export default function About() {
               journey for every family.
             </p>
           </div>
-          <div className="flex-1">
+          <div className="w-full flex-1">
             <div className="grid grid-cols-2 gap-4">
               <div className="flex h-full flex-col items-center justify-center rounded-xl border border-b-[6px] border-r-[6px] border-slate-200 bg-white p-6 text-center shadow-xl">
                 <div className="mx-auto mb-3 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-secondary/20">

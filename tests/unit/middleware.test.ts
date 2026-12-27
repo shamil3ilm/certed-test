@@ -116,7 +116,7 @@ describe('middleware auth gate', () => {
 })
 
 describe('middleware host routing', () => {
-  it('redirects a marketing path off the app host to the marketing host', async () => {
+  it('redirects a marketing path off the app host to the marketing host, except portal /classroom', async () => {
     process.env.PORTAL_ONLY = '0'
     process.env.MARKETING_HOSTNAME = 'marketing.example'
     vi.mocked(resolveHost).mockReturnValue('app')
@@ -124,17 +124,31 @@ describe('middleware host routing', () => {
     const res = await proxy(req('/about'))
     expect(location(res)).toContain('marketing.example')
 
-    const appRes = await proxy(req('/app'))
-    expect(location(appRes)).toContain('marketing.example/app')
+    const appClassroomRes = await proxy(req('/classroom'))
+    expect(location(appClassroomRes)).toMatch(/\/login$/)
+    expect(updateSession).toHaveBeenCalled()
+
+    const internalRes = await proxy(req('/online-classroom'))
+    expect(internalRes.status).toBe(404)
+    expect(location(internalRes)).toBeNull()
   })
 
-  it('serves /app in place on the marketing host without redirecting to app', async () => {
+  it('serves /classroom in place on the marketing host and returns 404 for /online-classroom', async () => {
     process.env.PORTAL_ONLY = '0'
     process.env.APP_HOSTNAME = 'app.example'
     vi.mocked(resolveHost).mockReturnValue('marketing')
-    const res = await proxy(req('/app', 'marketing.example'))
+    const res = await proxy(req('/classroom', 'marketing.example'))
     expect(res.status).toBe(200)
     expect(location(res)).toBeNull()
+    expect(res.headers.get('x-middleware-rewrite') ?? '').toMatch(/\/online-classroom$/)
+
+    const navDirect = await proxy(nav('/online-classroom', 'marketing.example'))
+    expect(location(navDirect)).toBeNull()
+    expect(navDirect.headers.get('x-middleware-rewrite') ?? '').toMatch(/_not-found/)
+
+    const fetchDirect = await proxy(req('/online-classroom', 'marketing.example'))
+    expect(location(fetchDirect)).toBeNull()
+    expect(fetchDirect.status).toBe(404)
   })
 
   it('never redirects unknown or portal paths off the marketing host to the app host', async () => {

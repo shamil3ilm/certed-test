@@ -1,6 +1,6 @@
 import { BookOpen, Calendar, TrendingUp, type MarketingFeature } from './marketing-shared'
 
-export const MARKETING_APP_HIGHLIGHTS: MarketingFeature[] = [
+export const MARKETING_CLASSROOM_HIGHLIGHTS: MarketingFeature[] = [
   {
     icon: Calendar,
     title: 'Live Classes & Schedule',

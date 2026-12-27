@@ -16,31 +16,36 @@ const Navbar = () => {
     { name: 'Classes', href: '/classes' },
     { name: 'Blogs', href: '/blogs' },
     { name: 'Contact Us', href: '/contact' },
-    { name: 'App', href: '/app' },
+    { name: 'Classroom', href: '/classroom' },
   ]
 
-  const isActive = (path: string) => pathname === path
+  const isActive = (path: string) =>
+    path === '/blogs' ? pathname === '/blogs' || pathname.startsWith('/blogs/') : pathname === path
 
   return (
-    <nav className="w-full bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-slate-100 transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-20 items-center">
-          <div className="flex-shrink-0 flex items-center">
+    <nav
+      aria-label="Primary"
+      className="sticky top-0 z-50 w-full border-b border-slate-100 bg-white/80 shadow-sm backdrop-blur-md transition-all duration-300"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-20 items-center justify-between">
+          <div className="flex flex-shrink-0 items-center">
             <Link href="/" className="flex items-center">
-              <BrandLogo alt="Cert-Ed Academia logo for online tuition classes" className="!h-14" priority />
+              <BrandLogo alt="Cert-Ed Academia logo for online tuition classes" priority />
             </Link>
           </div>
 
           {/* Desktop Menu */}
-          <div className="hidden md:flex space-x-4">
+          <div className="hidden md:flex md:items-center md:space-x-1 lg:space-x-3">
             {navLinks.map((link) => (
               <Link
                 key={link.name}
                 href={link.href}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
+                aria-current={isActive(link.href) ? 'page' : undefined}
+                className={`whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-medium transition-all duration-200 lg:px-4 ${
                   isActive(link.href)
-                    ? 'bg-primary text-white border-primary shadow-sm hover:bg-primary/90 hover:shadow-md'
-                    : 'text-slate-700 hover:bg-primary/5 hover:text-primary border-transparent hover:border-primary/20'
+                    ? 'border-primary bg-primary text-white shadow-sm hover:bg-primary/90 hover:shadow-md'
+                    : 'border-transparent text-slate-700 hover:border-primary/20 hover:bg-primary/5 hover:text-primary'
                 }`}
               >
                 {link.name}
@@ -49,7 +54,7 @@ const Navbar = () => {
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center">
+          <div className="flex items-center md:hidden">
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
@@ -67,20 +72,23 @@ const Navbar = () => {
       {/* Mobile Menu */}
       <div
         id="marketing-mobile-menu"
-        className={`md:hidden bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-lg absolute left-0 top-full w-full overflow-hidden transition-all duration-300 ease-in-out ${
-          isOpen ? 'max-h-[480px] opacity-100' : 'max-h-0 opacity-0'
+        aria-hidden={!isOpen}
+        className={`absolute left-0 top-full w-full overflow-hidden border-b border-slate-100 bg-white/95 shadow-lg backdrop-blur-md transition-all duration-300 ease-in-out md:hidden ${
+          isOpen ? 'visible max-h-[480px] opacity-100' : 'pointer-events-none invisible max-h-0 opacity-0'
         }`}
       >
-        <div className="px-4 pt-2 pb-4 space-y-2">
+        <div className="space-y-2 px-4 pb-4 pt-2">
           {navLinks.map((link) => (
             <Link
               key={link.name}
               href={link.href}
+              aria-current={isActive(link.href) ? 'page' : undefined}
+              tabIndex={isOpen ? undefined : -1}
               onClick={() => setIsOpen(false)}
-              className={`block px-4 py-3 rounded-lg text-base font-medium border transition-all duration-200 ${
+              className={`block rounded-lg border px-4 py-3 text-base font-medium transition-all duration-200 ${
                 isActive(link.href)
-                  ? 'bg-primary text-white border-primary hover:bg-primary/90 hover:shadow-md'
-                  : 'text-slate-700 hover:bg-primary/5 hover:text-primary border-transparent'
+                  ? 'border-primary bg-primary text-white hover:bg-primary/90 hover:shadow-md'
+                  : 'border-transparent text-slate-700 hover:bg-primary/5 hover:text-primary'
               }`}
             >
               {link.name}

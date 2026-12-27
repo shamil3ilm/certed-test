@@ -34,7 +34,7 @@ const BlogCard = ({ title, excerpt, image, date, category, slug }: BlogCardProps
           href={href}
           className="inline-flex min-h-11 items-center text-primary font-semibold text-sm hover:underline mt-auto"
         >
-          Read more
+          Read more<span className="sr-only"> about {title}</span>
         </Link>
       </div>
     </div>

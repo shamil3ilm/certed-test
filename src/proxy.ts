@@ -6,7 +6,7 @@ import { ERROR_CODES } from '@/lib/api/error-codes'
 import { UNAUTHORIZED_MESSAGE } from '@/lib/api/messages'
 import { generateNonce, buildContentSecurityPolicy } from '@/lib/security/csp'
 
-const MARKETING_PATHS = ['/', '/about', '/app', '/blogs', '/classes', '/contact', '/privacy', '/terms']
+const MARKETING_PATHS = ['/', '/about', '/blogs', '/classes', '/classroom', '/contact', '/privacy', '/terms']
 
 /**
  * A redirect that carries over what the base response accumulated: the refreshed
@@ -87,7 +87,16 @@ export async function proxy(request: NextRequest) {
   // Until Supabase is configured, the portal is dormant; let the existing
   // marketing site serve every request untouched (marketing CSP, no nonce).
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
-    const dormant = NextResponse.next()
+    const { pathname } = request.nextUrl
+    if (pathname === '/online-classroom') {
+      const notFound = NextResponse.rewrite(new URL('/_not-found', request.url))
+      notFound.headers.set('Content-Security-Policy', buildContentSecurityPolicy(null))
+      return notFound
+    }
+    const dormant =
+      pathname === '/classroom'
+        ? NextResponse.rewrite(new URL(`/online-classroom${request.nextUrl.search}`, request.url))
+        : NextResponse.next()
     dormant.headers.set('Content-Security-Policy', buildContentSecurityPolicy(null))
     return dormant
   }
@@ -128,6 +137,14 @@ export async function proxy(request: NextRequest) {
   response.headers.set('x-request-id', requestId)
 
   if (kind === 'marketing') {
+    if (pathname === '/classroom') {
+      const rewrite = NextResponse.rewrite(new URL(`/online-classroom${request.nextUrl.search}`, request.url), {
+        request: { headers: requestHeaders },
+      })
+      rewrite.headers.set('Content-Security-Policy', csp)
+      rewrite.headers.set('x-request-id', requestId)
+      return rewrite
+    }
     // /api/contact lives on the marketing host; /_vercel/* serves analytics & speed insights.
     // Health probes are served in-place on both hosts to prevent cross-host 307 bounces.
     // Unknown or non-marketing paths stay on the marketing host as a 404 — normal marketing
@@ -153,10 +170,25 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  // App host: check if it's a marketing path (other than '/') to redirect to marketing site.
-  // This ensures marketing paths are not exposed on the app host.
-  const isMarketing = MARKETING_PATHS.includes(pathname) || pathname.startsWith('/blogs/')
-  if (!portalOnly && isMarketing && pathname !== '/') {
+  // App host: redirect public marketing paths (other than '/' and '/classroom', which are real
+  // portal routes on the app host) back to the marketing site. Direct hits to the internal
+  // rewrite target (/online-classroom) return 404 so only /classroom is reachable.
+  if (pathname === '/online-classroom') {
+    if (isDocumentNavigation(request)) {
+      const notFound = NextResponse.rewrite(new URL('/_not-found', request.url))
+      notFound.headers.set('Content-Security-Policy', csp)
+      notFound.headers.set('x-request-id', requestId)
+      return notFound
+    }
+    return NextResponse.json(
+      { success: false, error: 'Not Found', code: ERROR_CODES.notFound },
+      { status: 404, headers: { 'Content-Security-Policy': csp, 'x-request-id': requestId } },
+    )
+  }
+  const isMarketing =
+    (MARKETING_PATHS.includes(pathname) && pathname !== '/' && pathname !== '/classroom') ||
+    pathname.startsWith('/blogs/')
+  if (!portalOnly && isMarketing) {
     const target = crossHostMarketingUrl(request, pathname)
     // Missing MARKETING_HOSTNAME: serve in place rather than redirect to `https://undefined/...`.
     if (target) return redirectPreserving(target, response)

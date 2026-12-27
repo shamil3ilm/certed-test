@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface Testimonial {
@@ -17,6 +17,26 @@ export default function TestimonialSlider({ testimonials }: TestimonialSliderPro
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isFading, setIsFading] = useState(false)
   const [pendingIndex, setPendingIndex] = useState<number | null>(null)
+  const fadeFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const clearFallbackTimer = useCallback(() => {
+    if (fadeFallbackRef.current !== null) {
+      clearTimeout(fadeFallbackRef.current)
+      fadeFallbackRef.current = null
+    }
+  }, [])
+
+  useEffect(() => clearFallbackTimer, [clearFallbackTimer])
+
+  const commitTransition = useCallback(
+    (targetIndex: number) => {
+      clearFallbackTimer()
+      setCurrentIndex(targetIndex)
+      setPendingIndex(null)
+      setIsFading(false)
+    },
+    [clearFallbackTimer],
+  )
 
   const transitionTo = useCallback(
     (nextIndex: (current: number) => number) => {
@@ -25,10 +45,20 @@ export default function TestimonialSlider({ testimonials }: TestimonialSliderPro
       const targetIndex = nextIndex(currentIndex)
       if (targetIndex === currentIndex) return
 
+      const prefersReducedMotion =
+        typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (prefersReducedMotion) {
+        setCurrentIndex(targetIndex)
+        return
+      }
+
       setPendingIndex(targetIndex)
       setIsFading(true)
+      clearFallbackTimer()
+      // CSS transitions can skip `transitionend` if backgrounded or suppressed; ensure it settles.
+      fadeFallbackRef.current = setTimeout(() => commitTransition(targetIndex), 350)
     },
-    [currentIndex, isFading],
+    [clearFallbackTimer, commitTransition, currentIndex, isFading],
   )
 
   if (!testimonials || testimonials.length === 0) return null
@@ -42,22 +72,19 @@ export default function TestimonialSlider({ testimonials }: TestimonialSliderPro
 
   const handleTransitionEnd = () => {
     if (!isFading || pendingIndex === null) return
-
-    setCurrentIndex(pendingIndex)
-    setPendingIndex(null)
-    setIsFading(false)
+    commitTransition(pendingIndex)
   }
 
   const currentT = testimonials[currentIndex]
   const testimonialKey = (testimonial: Testimonial) => `${testimonial.author}:${testimonial.role ?? testimonial.quote}`
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-12 relative w-full">
+    <div className="relative mx-auto w-full max-w-5xl px-4 sm:px-14">
       {/* Desktop Navigation Arrows */}
       <button
         type="button"
         onClick={prevTestimonial}
-        className="absolute left-[-16px] top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-100 bg-white p-3 text-primary shadow-md transition-all hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:left-0 sm:flex"
+        className="absolute left-2 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-100 bg-white p-3 text-primary shadow-md transition-all hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:flex md:left-0"
         aria-label="Previous testimonial"
       >
         <ChevronLeft size={24} />
@@ -66,33 +93,35 @@ export default function TestimonialSlider({ testimonials }: TestimonialSliderPro
       <button
         type="button"
         onClick={nextTestimonial}
-        className="absolute right-[-16px] top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-100 bg-white p-3 text-primary shadow-md transition-all hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:right-0 sm:flex"
+        className="absolute right-2 top-1/2 z-10 hidden -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-100 bg-white p-3 text-primary shadow-md transition-all hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:flex md:right-0"
         aria-label="Next testimonial"
       >
         <ChevronRight size={24} />
       </button>
 
       {/* Card Container */}
-      <div className="bg-slate-50 p-8 sm:p-12 md:p-16 rounded-[2rem] border border-slate-100 relative shadow-sm min-h-[350px] flex flex-col justify-center transition-all duration-300">
-        <div className="text-primary text-6xl font-serif absolute top-6 left-8 opacity-10">&ldquo;</div>
+      <div className="relative flex min-h-[350px] flex-col justify-center rounded-[2rem] border border-slate-100 bg-slate-50 p-8 shadow-sm transition-all duration-300 sm:p-12 md:p-16">
+        <div aria-hidden="true" className="absolute left-8 top-6 font-serif text-6xl text-primary opacity-10">
+          &ldquo;
+        </div>
 
         <div
-          className={`transition-opacity duration-300 ${isFading ? 'opacity-0' : 'opacity-100'} relative z-10 flex flex-col items-center text-center w-full`}
+          className={`transition-opacity duration-300 ${isFading ? 'opacity-0' : 'opacity-100'} relative z-10 flex w-full flex-col items-center text-center`}
           onTransitionEnd={handleTransitionEnd}
           aria-live="polite"
           aria-atomic="true"
         >
-          <p className="text-slate-600 text-base md:text-lg italic mb-10 pt-4 leading-relaxed font-medium max-w-4xl mx-auto">
+          <p className="mx-auto mb-10 max-w-4xl pt-4 text-base font-medium italic leading-relaxed text-slate-600 md:text-lg">
             &ldquo;{currentT.quote}&rdquo;
           </p>
 
           <div className="flex flex-col items-center">
-            <div className="w-14 h-14 bg-primary rounded-full flex items-center justify-center text-white font-bold text-xl mb-4 shadow-sm">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-bold text-white shadow-sm">
               {currentT.author.charAt(0)}
             </div>
-            <p className="font-bold text-slate-900 text-lg">{currentT.author}</p>
+            <p className="text-lg font-bold text-slate-900">{currentT.author}</p>
             {currentT.role && (
-              <p className="text-sm md:text-sm text-slate-600 font-medium whitespace-pre-wrap mt-2 leading-relaxed">
+              <p className="mt-2 whitespace-pre-wrap text-sm font-medium leading-relaxed text-slate-600 md:text-sm">
                 {currentT.role}
               </p>
             )}
@@ -101,8 +130,8 @@ export default function TestimonialSlider({ testimonials }: TestimonialSliderPro
       </div>
 
       {/* Mobile Arrows & Dots */}
-      <div className="flex flex-col items-center mt-8 gap-6">
-        <div className="flex sm:hidden gap-6">
+      <div className="mt-8 flex flex-col items-center gap-6">
+        <div className="flex gap-6 sm:hidden">
           <button
             type="button"
             onClick={prevTestimonial}
@@ -122,7 +151,7 @@ export default function TestimonialSlider({ testimonials }: TestimonialSliderPro
         </div>
 
         {/* Dots */}
-        <div className="flex flex-wrap justify-center gap-2 max-w-full px-4">
+        <div className="flex max-w-full flex-wrap justify-center gap-2 px-4">
           {testimonials.map((testimonial, idx) => (
             <button
               key={testimonialKey(testimonial)}

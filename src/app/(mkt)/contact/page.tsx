@@ -67,12 +67,12 @@ export default function Contact() {
       }
     } catch {
       setStatus('error')
-      setErrorMessage('Failed to send message. Please try again later.')
+      setErrorMessage(GENERIC_ERROR_MESSAGE)
     }
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex flex-col bg-slate-50">
       <SectionWrapper>
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">Get in Touch</h1>
@@ -112,11 +112,12 @@ export default function Contact() {
             </div>
 
             {/* Admission Image */}
-            <div className="mt-12 w-[calc(100%+2rem)] -ml-4 md:w-[calc(100%+3rem)] md:-ml-6 relative h-[500px] rounded-xl overflow-hidden shadow-lg">
+            <div className="mt-12 w-[calc(100%+2rem)] -ml-4 md:w-[calc(100%+3rem)] md:-ml-6 relative h-72 sm:h-96 lg:h-[500px] rounded-xl overflow-hidden shadow-lg">
               <Image
                 src="/online-tuition-enquiry-form-cbse-icse-india-gcc.webp"
                 alt="Student enrolling for online tuition classes for CBSE and ICSE students in India, UK and GCC"
                 fill
+                sizes="(max-width: 1024px) 100vw, 45vw"
                 className="w-full h-auto object-contain"
               />
             </div>
@@ -189,7 +190,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <label htmlFor="phone" className="block text-sm font-medium text-slate-700 mb-1">
-                    Phone Number
+                    Phone Number (optional)
                   </label>
                   <div className="flex bg-white rounded-lg border border-slate-300 focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent transition-all overflow-hidden">
                     <div className="flex items-center pl-2 pr-1 border-r border-slate-200 bg-slate-50 flex-shrink-0">

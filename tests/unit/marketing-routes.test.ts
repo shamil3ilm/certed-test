@@ -4,7 +4,7 @@ import path from 'node:path'
 import { MARKETING_BLOGS } from '@/lib/content/marketing'
 import { getBlogPost } from '@/lib/content/blog-posts'
 
-const MARKETING_NAV_HREFS = ['/', '/about', '/classes', '/blogs', '/contact', '/app'] as const
+const MARKETING_NAV_HREFS = ['/', '/about', '/classes', '/blogs', '/contact', '/classroom'] as const
 // Legal pages, reachable but deliberately UNLINKED while the drafts are with counsel -
 // nothing points at them at all, and they are opened by typing the URL. Unlinked is exactly
 // how a page quietly stops existing, so this guards that the files (and their proxy
@@ -14,6 +14,11 @@ const UNLINKED_LEGAL_HREFS = ['/privacy', '/terms'] as const
 function marketingPagePath(href: string) {
   if (href === '/') {
     return path.join(process.cwd(), 'src', 'app', '(mkt)', 'page.tsx')
+  }
+  // /classroom is rewritten on marketing hosts to (mkt)/online-classroom so it does
+  // not collide with the authenticated portal's (prt)/classroom route.
+  if (href === '/classroom') {
+    return path.join(process.cwd(), 'src', 'app', '(mkt)', 'online-classroom', 'page.tsx')
   }
 
   return path.join(process.cwd(), 'src', 'app', '(mkt)', href.slice(1), 'page.tsx')
