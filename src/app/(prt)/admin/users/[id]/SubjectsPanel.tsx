@@ -84,9 +84,9 @@ export function SubjectsPanel({
                     aria-label="Subject for this class"
                     className="max-w-[14rem]"
                   />
-                  <button type="submit" className="btn btn-sm btn-soft">
+                  <SubmitButton className="btn-sm btn-soft" pendingLabel="Saving...">
                     Set subject
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
               {/* A subject may have SEVERAL tutors: list each with its own remove, and an

@@ -49,13 +49,13 @@ export default async function MessagesPage(props: { searchParams: Promise<{ page
       </FilterBar>
 
       {total === 0 ? (
-        <EmptyState>
+        <EmptyState className="mt-4">
           {/* "Nothing unread" is good news; "no conversations yet" is a different state and
               saying the second reads as though a thread has gone missing. */}
           {unreadOnly ? 'Nothing unread.' : 'No conversations yet.'}
         </EmptyState>
       ) : (
-        <ul className="space-y-2">
+        <ul className="mt-4 space-y-2">
           {pagedInbox.map((c) => (
             <li key={c.id}>
               <Link

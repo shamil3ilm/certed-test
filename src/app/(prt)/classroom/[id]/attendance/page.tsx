@@ -565,7 +565,7 @@ export default async function AttendancePage(props: {
                             {SESSION_KIND_LABELS[row.session_kind ?? 'regular']}
                           </Badge>
                         </div>
-                        {row.tutor_name && <span className="block text-xs text-slate-500">{row.tutor_name}</span>}
+                        {row.tutor_name && <span className="block text-xs text-slate-600">{row.tutor_name}</span>}
                       </td>
                       <td className="whitespace-nowrap text-slate-600">{row.name}</td>
                       <td className="whitespace-nowrap">

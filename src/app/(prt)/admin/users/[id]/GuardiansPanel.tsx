@@ -1,5 +1,5 @@
 'use client'
-import { Card, EmptyState } from '@/lib/ui'
+import { Badge, Card, EmptyState } from '@/lib/ui'
 import { Field, Input, SubmitButton } from '../../../form'
 import { ConfirmSubmit } from '../../../ConfirmSubmit'
 import type { GuardianRow } from '@/lib/services/guardians'
@@ -28,15 +28,15 @@ export function GuardiansPanel({ studentId, guardians }: { studentId: string; gu
               <div className="min-w-[10rem]">
                 <span className="font-medium text-slate-900">{g.name}</span>
                 {g.is_primary && (
-                  <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                  <Badge tone="primary" className="ml-2">
                     Primary
-                  </span>
+                  </Badge>
                 )}
                 {g.relationship && <span className="ml-2 text-xs text-slate-600">{g.relationship}</span>}
                 <div className="mt-0.5 text-xs text-slate-600">
-                  {g.phone || <span className="text-slate-500">no phone</span>}
+                  {g.phone || <span className="text-slate-600">no phone</span>}
                   {' · '}
-                  {g.email || <span className="text-slate-500">no email</span>}
+                  {g.email || <span className="text-slate-600">no email</span>}
                 </div>
               </div>
               <div className="flex items-center gap-2">

@@ -25,7 +25,7 @@ export default async function CalendarPage() {
   ])
 
   return (
-    <main className="mx-auto max-w-5xl p-4 sm:p-6">
+    <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
       <PageHeader title="Calendar" />
       <CalendarView
         canManageCalendar={data.canManage}

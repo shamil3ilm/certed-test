@@ -149,7 +149,7 @@ export function EventDetailModal({
 
         {/* Meet tab link */}
         {info.source === 'meet' && info.classId && (
-          <Link href={`/classroom/${info.classId}/meet`} className="btn btn-sm btn-soft">
+          <Link href={`/classroom/${info.classId}#meetings`} className="btn btn-sm btn-soft">
             Class Meets
           </Link>
         )}

@@ -126,7 +126,7 @@ export default async function SessionTimingsPage(props: { searchParams: Promise<
                         {group.total} session{group.total === 1 ? '' : 's'}.{' '}
                         <Link
                           prefetch={false}
-                          className="link"
+                          className="font-medium text-primary hover:underline"
                           href={sessionTimingsPageHref({ ...filters, student: group.studentId }, 1)}
                           scroll={false}
                         >
@@ -154,6 +154,7 @@ export default async function SessionTimingsPage(props: { searchParams: Promise<
         page={filters.page}
         totalPages={pages}
         total={total}
+        label={groupView ? 'students' : 'sessions'}
         /* In the grouped view this counts STUDENTS, not sessions - the page is a set of
            students, which is what keeps a student's sessions off two pages at once. */
         previousHref={filters.page > 1 ? sessionTimingsPageHref(filters, filters.page - 1) : undefined}
@@ -213,12 +214,12 @@ function SessionRows({ rows, showStudent = false }: { rows: readonly SessionTimi
           <tr key={row.sessionId} className="border-t">
             {showStudent ? <td className="p-2 font-medium text-slate-800">{row.studentName}</td> : null}
             <td className="p-2 text-slate-600">{row.className}</td>
-            <td className="p-2 text-slate-600">{row.subject ?? <span className="text-slate-500">-</span>}</td>
+            <td className="p-2 text-slate-600">{row.subject ?? <span className="text-slate-600">-</span>}</td>
             <td className="p-2 text-slate-600">
               <span className="inline-flex flex-col items-start gap-0.5">
                 <Badge tone={row.kind === 'exam' ? 'warning' : 'slate'}>{SESSION_KIND_LABELS[row.kind]}</Badge>
                 {row.kind === 'exam' && row.monitorName && (
-                  <span className="text-xs text-slate-500">Monitored by {row.monitorName}</span>
+                  <span className="text-xs text-slate-600">Monitored by {row.monitorName}</span>
                 )}
               </span>
             </td>
@@ -230,7 +231,7 @@ function SessionRows({ rows, showStudent = false }: { rows: readonly SessionTimi
                 <span className="inline-flex items-baseline gap-1.5">
                   {row.tutorName}
                   {roleLabelIfUnexpected(row.tutorRole, 'tutor') && (
-                    <span className="text-meta font-medium text-slate-500">
+                    <span className="text-meta font-medium text-slate-600">
                       {roleLabelIfUnexpected(row.tutorRole, 'tutor')}
                     </span>
                   )}
@@ -252,14 +253,14 @@ function SessionRows({ rows, showStudent = false }: { rows: readonly SessionTimi
                   )}
                 </span>
               ) : (
-                <span className="text-slate-500">-</span>
+                <span className="text-slate-600">-</span>
               )}
             </td>
             <td className="p-2 tabular-nums text-slate-700">
               {row.studentEntryAt ? (
                 <LocalTime iso={row.studentEntryAt} mode="time" />
               ) : (
-                <span className="text-slate-500">-</span>
+                <span className="text-slate-600">-</span>
               )}
             </td>
             <td className="p-2 text-right">

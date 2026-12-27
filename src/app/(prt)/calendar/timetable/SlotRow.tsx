@@ -71,7 +71,7 @@ export function SlotRow({
         <div className="relative shrink-0 inline-block text-left">
           <EscapableDetails
             className="relative inline-block text-left text-xs"
-            summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-500 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
+            summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-600 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
             summaryAriaLabel={`Actions for slot: ${slot.subject}`}
             summary={
               <span className="flex h-7 w-7 items-center justify-center">
@@ -166,7 +166,7 @@ export function SlotRow({
         <div className="relative ml-auto">
           <EscapableDetails
             className="relative inline-block text-left text-xs"
-            summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-500 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
+            summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-600 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
             summaryAriaLabel="More slot actions"
             summary={
               <span className="flex h-7 w-7 items-center justify-center">

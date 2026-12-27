@@ -137,7 +137,7 @@ function Stat({ label, value, note }: { label: string; value: number; note?: str
     <div className={cx(CARD, 'min-w-[8rem] flex-1 p-3')}>
       <p className="text-xs font-medium uppercase tracking-wide text-slate-600">{label}</p>
       <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatMinutes(value)}</p>
-      {note && <p className="mt-0.5 text-xs text-slate-500">{note}</p>}
+      {note && <p className="mt-0.5 text-xs text-slate-600">{note}</p>}
     </div>
   )
 }
@@ -202,7 +202,7 @@ export function StudentHoursView({ hours, canLinkTutor = false }: { hours: Stude
                   <td className="p-2 font-medium text-slate-800">
                     <span>{s.subjectName}</span>
                     {s.byTutor && s.byTutor.length === 1 && (
-                      <span className="ml-2 text-xs font-normal text-slate-500">
+                      <span className="ml-2 text-xs font-normal text-slate-600">
                         · <TutorName tutorId={s.byTutor[0].tutorId} tutorName={s.byTutor[0].tutorName} />
                       </span>
                     )}
@@ -218,7 +218,7 @@ export function StudentHoursView({ hours, canLinkTutor = false }: { hours: Stude
                       className="border-t border-slate-100 bg-slate-50/50 text-xs"
                     >
                       <td className="p-2 pl-6 text-slate-700">
-                        <span className="mr-1.5 font-mono text-slate-500">↳</span>
+                        <span className="mr-1.5 font-mono text-slate-600">↳</span>
                         <TutorName tutorId={t.tutorId} tutorName={t.tutorName} />
                       </td>
                       <ReceivedCells sessions={t.sessions} minutes={t.minutes} />
@@ -250,7 +250,7 @@ export function StudentHoursView({ hours, canLinkTutor = false }: { hours: Stude
                   <td className="p-2 font-medium text-slate-800">
                     <TutorName tutorId={t.tutorId} tutorName={t.tutorName} />
                     {t.bySubject && t.bySubject.length === 1 && (
-                      <span className="ml-2 text-xs font-normal text-slate-500">· {t.bySubject[0].subjectName}</span>
+                      <span className="ml-2 text-xs font-normal text-slate-600">· {t.bySubject[0].subjectName}</span>
                     )}
                     {t.bySubject && t.bySubject.length > 1 && <CountPill count={t.bySubject.length} label="subjects" />}
                   </td>
@@ -264,7 +264,7 @@ export function StudentHoursView({ hours, canLinkTutor = false }: { hours: Stude
                       className="border-t border-slate-100 bg-slate-50/50 text-xs"
                     >
                       <td className="p-2 pl-6 text-slate-700">
-                        <span className="mr-1.5 font-mono text-slate-500">↳</span>
+                        <span className="mr-1.5 font-mono text-slate-600">↳</span>
                         {sub.subjectName}
                       </td>
                       <ReceivedCells sessions={sub.sessions} minutes={sub.minutes} />
@@ -363,7 +363,7 @@ export function PersonHoursView({
                   <td className="p-2 font-medium text-slate-800">
                     <span>{s.subjectName}</span>
                     {s.byStudent && s.byStudent.length === 1 && (
-                      <span className="ml-2 text-xs font-normal text-slate-500">
+                      <span className="ml-2 text-xs font-normal text-slate-600">
                         · <StudentName studentId={s.byStudent[0].studentId} studentName={s.byStudent[0].studentName} />
                       </span>
                     )}
@@ -379,7 +379,7 @@ export function PersonHoursView({
                       className="border-t border-slate-100 bg-slate-50/50 text-xs"
                     >
                       <td className="p-2 pl-6 text-slate-700">
-                        <span className="mr-1.5 font-mono text-slate-500">↳</span>
+                        <span className="mr-1.5 font-mono text-slate-600">↳</span>
                         <StudentName studentId={stud.studentId} studentName={stud.studentName} />
                       </td>
                       <WorkedCells sessions={stud.sessions} minutes={stud.minutes} />
@@ -414,7 +414,7 @@ export function PersonHoursView({
                   <td className="p-2 font-medium text-slate-800">
                     <StudentName studentId={s.studentId} studentName={s.studentName} />
                     {s.bySubject && s.bySubject.length === 1 && (
-                      <span className="ml-2 text-xs font-normal text-slate-500">· {s.bySubject[0].subjectName}</span>
+                      <span className="ml-2 text-xs font-normal text-slate-600">· {s.bySubject[0].subjectName}</span>
                     )}
                     {s.bySubject && s.bySubject.length > 1 && <CountPill count={s.bySubject.length} label="subjects" />}
                   </td>
@@ -428,7 +428,7 @@ export function PersonHoursView({
                       className="border-t border-slate-100 bg-slate-50/50 text-xs"
                     >
                       <td className="p-2 pl-6 text-slate-700">
-                        <span className="mr-1.5 font-mono text-slate-500">↳</span>
+                        <span className="mr-1.5 font-mono text-slate-600">↳</span>
                         {sub.subjectName}
                       </td>
                       <WorkedCells sessions={sub.sessions} minutes={sub.minutes} />
@@ -455,7 +455,7 @@ export function PersonHoursView({
 
 /** "10:00 - 11:30", or a dash for a session whose times were never recorded. */
 function Window({ startAt, endAt }: { startAt: string | null; endAt: string | null }) {
-  if (!startAt || !endAt) return <span className="text-slate-500">Times not recorded</span>
+  if (!startAt || !endAt) return <span className="text-slate-600">Times not recorded</span>
   return (
     <span className="whitespace-nowrap">
       <LocalTime iso={startAt} mode="time" /> - <LocalTime iso={endAt} mode="time" />
@@ -464,11 +464,11 @@ function Window({ startAt, endAt }: { startAt: string | null; endAt: string | nu
 }
 
 function KindCell({ kind, monitorName }: { kind: SessionKind; monitorName?: string | null }) {
-  if (kind === 'regular') return <span className="text-slate-500">Regular</span>
+  if (kind === 'regular') return <span className="text-slate-600">Regular</span>
   return (
     <span className="inline-flex flex-col items-start gap-0.5">
       <Badge tone={kind === 'exam' ? 'warning' : 'slate'}>{SESSION_KIND_LABELS[kind]}</Badge>
-      {kind === 'exam' && monitorName && <span className="text-xs text-slate-500">Monitored by {monitorName}</span>}
+      {kind === 'exam' && monitorName && <span className="text-xs text-slate-600">Monitored by {monitorName}</span>}
     </span>
   )
 }
@@ -513,7 +513,7 @@ export function StudentLedger({
                 <td className="p-2 text-slate-600">
                   <Window startAt={r.startAt} endAt={r.endAt} />
                 </td>
-                <td className={cx('p-2 text-right tabular-nums', r.counted ? 'text-slate-800' : 'text-slate-500')}>
+                <td className={cx('p-2 text-right tabular-nums', r.counted ? 'text-slate-800' : 'text-slate-600')}>
                   {r.minutes > 0 ? formatMinutes(r.minutes) : '-'}
                 </td>
                 <td className="p-2 font-medium text-slate-800">
@@ -549,7 +549,7 @@ export function StudentLedger({
                   <Badge tone={attendanceTone(r.status)}>{statusLabel(r.status)}</Badge>
                 </td>
                 <td className="whitespace-nowrap p-2 text-slate-600">
-                  {r.joinAt ? <LocalTime iso={r.joinAt} mode="time" /> : <span className="text-slate-500">-</span>}
+                  {r.joinAt ? <LocalTime iso={r.joinAt} mode="time" /> : <span className="text-slate-600">-</span>}
                 </td>
               </tr>
               {(r.summary || r.studentFeedback) && (
@@ -633,14 +633,14 @@ export function WorkLedger({
                 {r.studentNames.length > 0 ? (
                   r.studentNames.join(', ')
                 ) : (
-                  <span className="text-slate-500">No attendance</span>
+                  <span className="text-slate-600">No attendance</span>
                 )}
               </td>
               <td className="p-2 text-slate-600">
                 {r.kind === 'exam' ? (
                   <span className="inline-flex flex-col items-start gap-0.5">
                     <Badge tone="warning">Exam</Badge>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-slate-600">
                       {isSelf
                         ? r.role === 'monitored'
                           ? 'You monitored it'
@@ -737,7 +737,7 @@ export function ReceivedHoursTable({
                               : `Expand breakdown for ${r.studentName}`
                           }
                           aria-expanded={isExpanded}
-                          className="grid h-6 w-6 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                          className="grid h-6 w-6 shrink-0 place-items-center rounded text-slate-600 hover:bg-slate-100 hover:text-slate-700 transition"
                           title={isExpanded ? 'Collapse breakdown' : 'Expand breakdown'}
                         >
                           <ChevronRight
@@ -759,7 +759,7 @@ export function ReceivedHoursTable({
                         <button
                           type="button"
                           onClick={() => setModalStudent(r)}
-                          className="ml-auto shrink-0 rounded px-1.5 py-0.5 text-xs font-normal text-slate-500 hover:bg-slate-100 hover:text-primary transition"
+                          className="ml-auto shrink-0 rounded px-1.5 py-0.5 text-xs font-normal text-slate-600 hover:bg-slate-100 hover:text-primary transition"
                           title={`Open ${r.studentName}'s breakdown dialog`}
                           aria-label={`Open breakdown modal for ${r.studentName}`}
                         >
@@ -925,7 +925,7 @@ export function WorkedHoursTable({
                               : `Expand breakdown for ${p.personName}`
                           }
                           aria-expanded={isExpanded}
-                          className="grid h-6 w-6 shrink-0 place-items-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                          className="grid h-6 w-6 shrink-0 place-items-center rounded text-slate-600 hover:bg-slate-100 hover:text-slate-700 transition"
                           title={isExpanded ? 'Collapse breakdown' : 'Expand breakdown'}
                         >
                           <ChevronRight
@@ -945,7 +945,7 @@ export function WorkedHoursTable({
                             <span>{p.personName}</span>
                           )}
                           {roleLabelIfUnexpected(p.personRole, 'tutor') && (
-                            <span className="text-meta font-medium text-slate-500">
+                            <span className="text-meta font-medium text-slate-600">
                               {roleLabelIfUnexpected(p.personRole, 'tutor')}
                             </span>
                           )}
@@ -953,7 +953,7 @@ export function WorkedHoursTable({
                         <button
                           type="button"
                           onClick={() => setModalPerson(p)}
-                          className="ml-auto shrink-0 rounded px-1.5 py-0.5 text-xs font-normal text-slate-500 hover:bg-slate-100 hover:text-primary transition"
+                          className="ml-auto shrink-0 rounded px-1.5 py-0.5 text-xs font-normal text-slate-600 hover:bg-slate-100 hover:text-primary transition"
                           title={`Open ${p.personName}'s breakdown dialog`}
                           aria-label={`Open breakdown modal for ${p.personName}`}
                         >

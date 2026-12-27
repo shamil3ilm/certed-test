@@ -19,6 +19,7 @@ import {
   PageHeader,
   PaginationBar,
   SearchFilterField,
+  SectionJumpNav,
   SectionLabel,
   SelectFilterField,
 } from '@/lib/ui'
@@ -94,7 +95,7 @@ function DocTable({
               {rows.map((row) => (
                 <tr key={row.id} className="border-t">
                   <td className="p-2">
-                    {row.number} {row.voided && <Badge tone="danger">void</Badge>}
+                    {row.number} {row.voided && <Badge tone="danger">Void</Badge>}
                   </td>
                   <td>{row.name}</td>
                   <td>
@@ -194,6 +195,13 @@ export default async function FinancePage(props: {
               </span>
             ) : undefined
           }
+        />
+        <SectionJumpNav
+          label="Finance sections"
+          items={[
+            { href: '#receipts', label: 'Fee receipts' },
+            { href: '#payslips', label: 'Pay slips' },
+          ]}
         />
         {canManage && (
           <>

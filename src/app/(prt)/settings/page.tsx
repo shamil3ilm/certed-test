@@ -66,9 +66,9 @@ export default async function SettingsPage(props: { searchParams: Promise<Settin
               <Input name="full_name" defaultValue={me.full_name ?? ''} />
             </Field>
             <div className="sm:col-span-2">
-              <button type="submit" className="btn btn-primary">
+              <SubmitButton className="btn-primary" pendingLabel="Saving...">
                 Save profile
-              </button>
+              </SubmitButton>
             </div>
           </form>
           <form action={changeEmailAction} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
@@ -125,9 +125,9 @@ export default async function SettingsPage(props: { searchParams: Promise<Settin
               </>
             )}
             <div className="sm:col-span-2">
-              <button type="submit" className="btn btn-primary">
+              <SubmitButton className="btn-primary" pendingLabel="Saving...">
                 Save details
-              </button>
+              </SubmitButton>
             </div>
           </form>
         </Panel>
@@ -154,9 +154,9 @@ export default async function SettingsPage(props: { searchParams: Promise<Settin
               </label>
             ))}
             <div className="pt-2">
-              <button type="submit" className="btn btn-primary">
+              <SubmitButton className="btn-primary" pendingLabel="Saving...">
                 Save notification settings
-              </button>
+              </SubmitButton>
             </div>
           </form>
         </Panel>

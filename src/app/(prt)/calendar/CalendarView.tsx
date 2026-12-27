@@ -245,7 +245,7 @@ export function CalendarView({
                         style={{ backgroundColor: color }}
                         aria-hidden="true"
                       />
-                      {timeText && <span className="shrink-0 font-medium text-slate-500 tabular-nums">{timeText}</span>}
+                      {timeText && <span className="shrink-0 font-medium text-slate-600 tabular-nums">{timeText}</span>}
                       <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{title}</span>
                     </div>
                   )

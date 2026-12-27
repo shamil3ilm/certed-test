@@ -5,7 +5,7 @@ import { loadMenteeDetailPageData } from '@/lib/services/page-data/mentee-detail
 import { listMenteeNotes } from '@/lib/services/mentee-notes'
 import { getProfileNamesByIds } from '@/lib/services/users'
 import { clampPage, parsePageParam, totalPages } from '@/lib/pagination'
-import { AlertBanner, BackLink } from '@/lib/ui'
+import { AlertBanner, BackLink, SectionJumpNav } from '@/lib/ui'
 import { EvaluationOverview, MenteeHeader } from './detail-parts'
 import { EvaluationPanels, NeedsAttentionPanel, RecentSubmissionsPanel } from './detail-lists'
 import { MenteeNotesPanel } from './MenteeNotesPanel'
@@ -51,6 +51,7 @@ export default async function MenteePage(props: {
 
   const { hasMentorAuthority } = await loadPersonaFlags(me.id)
   const { classes, submissions, overdue, evaluations } = data.overview
+  const hasRemindersPanel = classes.some((c) => data.openableClassIds.includes(c.id))
 
   // The pastoral record is paged, not a flat newest-N: a mentor writing weekly accumulates
   // a few hundred notes within a few years, and without a pager everything older than the
@@ -78,6 +79,17 @@ export default async function MenteePage(props: {
         </AlertBanner>
       )}
       <MenteeHeader data={data} hasMentorAuthority={hasMentorAuthority} />
+      <div className="mt-4">
+        <SectionJumpNav
+          label="Student sections"
+          items={[
+            { href: '#hours', label: 'Hours' },
+            { href: '#documents', label: 'Documents' },
+            ...(hasRemindersPanel ? [{ href: '#reminders', label: 'Reminders' }] : []),
+            { href: '#pastoral-notes', label: 'Pastoral notes' },
+          ]}
+        />
+      </div>
       <EvaluationOverview
         studentId={params.id}
         classes={classes}

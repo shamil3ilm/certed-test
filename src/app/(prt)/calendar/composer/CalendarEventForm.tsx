@@ -177,7 +177,7 @@ export function CalendarEventForm({
               </option>
             ))}
           </Select>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             Selecting a weekly slot suppresses that recurring class occurrence on {eventDate}.
           </p>
         </label>

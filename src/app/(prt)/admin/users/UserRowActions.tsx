@@ -36,7 +36,7 @@ export function UserRowActions({
       <div className="relative inline-block text-left">
         <EscapableDetails
           className="relative inline-block text-left text-xs"
-          summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-500 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
+          summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-600 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
           summaryAriaLabel={`Actions for ${who}`}
           summary={
             <span className="flex h-7 w-7 items-center justify-center">
@@ -81,7 +81,7 @@ export function UserRowActions({
             <div className="my-1 border-t border-slate-100" />
 
             {self ? (
-              <div className="px-3 py-1.5 text-meta italic text-slate-500">Your own account</div>
+              <div className="px-3 py-1.5 text-meta italic text-slate-600">Your own account</div>
             ) : p.status === 'disabled' ? (
               <>
                 <form action={restoreUserAction}>
@@ -137,7 +137,13 @@ export function UserRowActions({
       </div>
 
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title={`Edit details - ${p.full_name ?? p.email}`}>
-        <form action={editUserAction} onSubmit={() => setEditOpen(false)} className="space-y-3">
+        <form
+          action={async (formData) => {
+            await editUserAction(formData)
+            setEditOpen(false)
+          }}
+          className="space-y-3"
+        >
           <input type="hidden" name="id" value={p.id} />
           <label className="block text-xs font-medium text-slate-600">
             Name

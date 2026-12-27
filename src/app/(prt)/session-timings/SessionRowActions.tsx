@@ -83,7 +83,7 @@ export function SessionRowActions({ row }: { row: SessionTimingRow }) {
       <div className="flex justify-end">
         <EscapableDetails
           className="relative inline-block text-left"
-          summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1 text-slate-500 hover:text-slate-800 list-none"
+          summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1 text-slate-600 hover:text-slate-800 list-none"
           summaryAriaLabel={`Actions for session on ${row.sessionDate}`}
           summary={
             <span className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-slate-100">
@@ -109,7 +109,7 @@ export function SessionRowActions({ row }: { row: SessionTimingRow }) {
             <p className="font-semibold text-slate-800">
               {row.studentName} &middot; {row.className}
             </p>
-            <p className="mt-0.5 text-slate-500">Date: {row.sessionDate}</p>
+            <p className="mt-0.5 text-slate-600">Date: {row.sessionDate}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

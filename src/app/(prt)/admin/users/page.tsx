@@ -99,6 +99,7 @@ export default async function AdminUsersPage(props: {
             key={t.key}
             href={`/admin/users?tab=${t.key}`}
             scroll={false}
+            aria-current={data.filters.tab === t.key ? 'page' : undefined}
             className={cx(
               'shrink-0 border-b-2 px-4 py-2 text-sm font-semibold transition',
               data.filters.tab === t.key

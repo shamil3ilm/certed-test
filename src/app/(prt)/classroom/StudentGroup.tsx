@@ -41,7 +41,7 @@ export function StudentGroup({
           <h2 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
             {label}
           </h2>
-          <span className="shrink-0 text-meta font-medium text-slate-500">
+          <span className="shrink-0 text-meta font-medium text-slate-600">
             {subjectCount} {subjectCount === 1 ? 'subject' : 'subjects'}
           </span>
           {/* Anything ACTIONABLE inside has to show on the closed row, or collapsing the group
@@ -51,7 +51,7 @@ export function StudentGroup({
           {missingSubject && <Badge tone="warning">No subject set</Badge>}
           {/* Rotates with the disclosure, so the control says which way it goes. */}
           <ChevronRight
-            className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open/disclosure:rotate-90"
+            className="h-4 w-4 shrink-0 text-slate-600 transition-transform group-open/disclosure:rotate-90"
             aria-hidden="true"
           />
         </summary>

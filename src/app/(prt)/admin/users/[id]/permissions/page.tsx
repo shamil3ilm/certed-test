@@ -23,7 +23,7 @@ export default async function UserPermissionsPage(props: { params: Promise<{ id:
 
   return (
     <main className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-8">
-      <BackLink href="/admin/users">Back to users</BackLink>
+      <BackLink href={`/admin/users/${params.id}`}>Back to user record</BackLink>
       <PageHeader
         title={`Global permissions - ${target.name}`}
         description={`${roleLabel(target.role)} identity - their active GLOBAL personas set the defaults; grant or revoke individual GLOBAL capabilities below. Changes take effect on their next request.`}

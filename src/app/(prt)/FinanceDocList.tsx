@@ -126,7 +126,7 @@ export async function FinanceDocList({
               title={
                 <span className="inline-flex items-center gap-2">
                   {d.number}
-                  {d.voided && <Badge tone="danger">void</Badge>}
+                  {d.voided && <Badge tone="danger">Void</Badge>}
                 </span>
               }
               // issue_date is a calendar `date`, not an instant, so it is formatted in UTC

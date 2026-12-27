@@ -23,7 +23,7 @@ export function NeedsAttentionPanel({ overdue }: { overdue: Overview['overdue'] 
                 <p className="text-xs text-slate-600">{item.classLabel}</p>
               </div>
               <Badge tone="danger">
-                overdue - <LocalTime iso={item.dueDate} mode="date" />
+                Overdue - <LocalTime iso={item.dueDate} mode="date" />
               </Badge>
             </li>
           ))}
@@ -68,7 +68,7 @@ export function EvaluationPanels({ evaluations }: { evaluations: Overview['evalu
 
       <Panel title="Attendance history">
         <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="text-slate-500">Evaluation window</span>
+          <span className="text-slate-600">Evaluation window</span>
           <Link href="#hours" className="font-medium text-primary hover:underline">
             Monthly breakdown &rarr;
           </Link>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { SELECT_CONTROL, cx } from '@/lib/ui'
+import { CARD, SELECT_CONTROL, cx } from '@/lib/ui'
 import { SUPPORTED_CURRENCIES } from '@/lib/money'
 import type { RatePerson } from '@/lib/services/finance/billing-rates-admin'
 import { assertActionOk } from '../../../action-client'
@@ -81,7 +81,7 @@ export function RateRows({ people, emptyLabel }: { people: RatePerson[]; emptyLa
     return <p className="mt-3 text-sm text-slate-600">{emptyLabel}</p>
   }
   return (
-    <div className="mt-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div className={cx(CARD, 'mt-3 overflow-x-auto')}>
       <table className="data-table w-full text-sm">
         <thead>
           <tr className="text-left text-slate-600">

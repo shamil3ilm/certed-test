@@ -54,7 +54,7 @@ export function DetailsCard({
         <div className="relative inline-block text-left">
           <EscapableDetails
             className="relative inline-block text-left text-xs"
-            summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-500 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
+            summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-600 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
             summaryAriaLabel={`Actions for ${profile.full_name ?? profile.email}`}
             summary={
               <span className="flex h-7 w-7 items-center justify-center">

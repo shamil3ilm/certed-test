@@ -90,7 +90,7 @@ export function MessagingMatrixForm({
                   // grid offering a box that would silently do nothing.
                   if (isHierarchyForbidden(a, b)) {
                     return (
-                      <td key={b} className="p-2 text-center text-meta text-slate-500">
+                      <td key={b} className="p-2 text-center text-meta text-slate-600">
                         <span aria-hidden="true">-</span>
                         <span className="sr-only">{`${LABELS[a]} and ${LABELS[b]} go through a mentor`}</span>
                       </td>
@@ -131,12 +131,12 @@ export function MessagingMatrixForm({
           </tbody>
         </table>
       </div>
-      <p className="text-meta text-slate-500">
+      <p className="text-meta text-slate-600">
         Always on: mentors and the admin team can always message each other. Not available: students and tutors never
         message admins directly - they go through their mentor.
       </p>
       {readOnly ? (
-        <p className="text-xs font-medium text-slate-500">
+        <p className="text-xs font-medium text-slate-600">
           Viewing current academy messaging rules. Editing requires Super Admin authority.
         </p>
       ) : (

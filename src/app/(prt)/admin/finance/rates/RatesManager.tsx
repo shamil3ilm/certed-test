@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { SELECT_CONTROL, cx } from '@/lib/ui'
+import { AlertBanner, CARD, SELECT_CONTROL, cx } from '@/lib/ui'
 import type { FxRatesPageData } from '@/lib/services/finance/fx-admin'
 import { useUI } from '../../../Providers'
 import { addRateAction, deleteRateAction, recomputeAction, setBaseCurrencyAction } from './actions'
@@ -36,19 +36,10 @@ export function RatesManager({ data }: { data: FxRatesPageData }) {
 
   return (
     <div className="space-y-6">
-      {note && (
-        <p
-          className={cx(
-            'rounded-lg px-3 py-2 text-sm',
-            note.tone === 'ok' ? 'bg-success-surface text-success-ink' : 'bg-danger-surface text-danger-ink',
-          )}
-        >
-          {note.text}
-        </p>
-      )}
+      {note && <AlertBanner tone={note.tone === 'ok' ? 'success' : 'error'}>{note.text}</AlertBanner>}
 
       {/* Base currency */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className={cx(CARD, 'p-4')}>
         <h2 className="text-sm font-semibold text-slate-800">Base currency</h2>
         <p className="mt-1 text-sm text-slate-600">
           Every academy figure (the dashboard Net and revenue chart) reports in this currency. Changing it re-prices
@@ -110,7 +101,7 @@ export function RatesManager({ data }: { data: FxRatesPageData }) {
       )}
 
       {/* Add a rate */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className={cx(CARD, 'p-4')}>
         <h2 className="text-sm font-semibold text-slate-800">Add a rate</h2>
         <p className="mt-1 text-sm text-slate-600">
           One unit of the currency in {data.baseCurrency}, effective from a date. A document uses the newest rate on or
@@ -152,13 +143,13 @@ export function RatesManager({ data }: { data: FxRatesPageData }) {
       </section>
 
       {/* Existing rates */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <section className={cx(CARD, 'p-4')}>
         <h2 className="text-sm font-semibold text-slate-800">Rates</h2>
         {data.rates.length === 0 ? (
           <p className="mt-2 text-sm text-slate-600">No rates yet.</p>
         ) : (
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-sm">
+            <table className="data-table w-full min-w-[32rem] text-sm">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-slate-600">
                   <th className="py-1.5 pr-3 font-medium">Currency</th>

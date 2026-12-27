@@ -44,7 +44,7 @@ export function SubjectSwitcher({
   // otherwise a strip of subject chips under a person's name has no stated relationship to
   // them - so it says that instead, and `studentName` is kept for the accessible name.
   const label = (
-    <span className="shrink-0 text-meta font-semibold uppercase tracking-wide text-slate-500">Subjects</span>
+    <span className="shrink-0 text-meta font-semibold uppercase tracking-wide text-slate-600">Subjects</span>
   )
 
   if (options.length > SUBJECTS_AS_TABS) {
