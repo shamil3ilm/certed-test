@@ -46,11 +46,11 @@ If you find yourself writing a Supabase query in a page, or a permission check i
 
 ## Route groups
 
-| Group            | Host                     | Purpose                                                                                                                  |
-| ---------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `src/app/(mkt)/` | `certedacademia.com`     | Public marketing site — about, classes, contact, blogs (content authoring: [content-pipeline.md](./content-pipeline.md)) |
-| `src/app/(prt)/` | `app.certedacademia.com` | The academy portal — everything authenticated                                                                            |
-| `src/app/api/`   | app host                 | Route handlers: finance PDFs, calendar, timetable, reports, cron, health                                                 |
+| Group            | Host                     | Purpose                                                                                                                             |
+| ---------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/(mkt)/` | `certedacademia.com`     | Public marketing site — about, classes, blogs, contact, classroom (content authoring: [content-pipeline.md](./content-pipeline.md)) |
+| `src/app/(prt)/` | `app.certedacademia.com` | The academy portal — everything authenticated                                                                                       |
+| `src/app/api/`   | app host                 | Route handlers: finance PDFs, calendar, timetable, reports, cron, health                                                            |
 
 The split is enforced in [src/proxy.ts](../src/proxy.ts) via `resolveHost()`. `PORTAL_ONLY=1` forces everything to the portal, for preview deploys on a bare `*.vercel.app` host.
 

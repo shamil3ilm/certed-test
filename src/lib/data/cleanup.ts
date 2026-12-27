@@ -21,6 +21,16 @@ async function deleteCommentsForEntities(entityType: 'meet' | 'announcement', en
   }
 }
 
+async function deleteAnnouncementAttachments(announcementIds: string[]): Promise<void> {
+  if (announcementIds.length === 0) return
+  const admin = createAdminClient()
+  for (let i = 0; i < announcementIds.length; i += COMMENT_CHUNK_SIZE) {
+    const chunk = announcementIds.slice(i, i + COMMENT_CHUNK_SIZE)
+    const { error } = await admin.from('announcement_attachments').delete().in('announcement_id', chunk)
+    if (error) throw new Error(`cleanup.deleteAnnouncementAttachments: ${error.message}`)
+  }
+}
+
 export async function deleteAllTimetableSlots(): Promise<number> {
   const admin = createAdminClient()
   const { data, error } = await admin.from('timetable_slots').delete().not('id', 'is', null).select('id')
@@ -72,7 +82,7 @@ export async function deletePastAnnouncementsBefore(monthStartIso: string): Prom
       ),
     ),
   ]
-  await deleteCommentsForEntities('announcement', ids)
+  await Promise.all([deleteCommentsForEntities('announcement', ids), deleteAnnouncementAttachments(ids)])
   return ids.length
 }
 

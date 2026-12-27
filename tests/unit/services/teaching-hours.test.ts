@@ -221,6 +221,30 @@ describe('getTutorPersonalHours', () => {
     expect(result).toEqual({ month: '2026-08', minutes: 120, sessionCount: 2 })
   })
 
+  it('excludes demo sessions and attributes exams by sessionWorker (monitor_id)', async () => {
+    vi.mocked(myClassScope).mockResolvedValue(['C1'])
+    vi.mocked(selectSessionsForClassesInRange).mockResolvedValue([
+      row({ class_id: 'C1', tutor_id: 'M1', kind: 'regular', actual_end: '2026-08-02T11:00:00.000Z' }), // 60 - mine
+      row({ class_id: 'C1', tutor_id: 'M1', kind: 'demo', actual_end: '2026-08-02T11:00:00.000Z' }), // excluded demo
+      row({
+        class_id: 'C1',
+        tutor_id: 'M1',
+        kind: 'exam',
+        monitor_id: 'OTHER',
+        actual_end: '2026-08-02T11:00:00.000Z',
+      }), // monitored by OTHER - excluded
+      row({
+        class_id: 'C1',
+        tutor_id: 'OTHER',
+        kind: 'exam',
+        monitor_id: 'M1',
+        actual_end: '2026-08-02T10:30:00.000Z',
+      }), // 30 - monitored by M1
+    ])
+    const result = await getTutorPersonalHours(actor, '2026-08')
+    expect(result).toEqual({ month: '2026-08', minutes: 90, sessionCount: 2 })
+  })
+
   it('is zero with no classes and never queries', async () => {
     vi.mocked(myClassScope).mockResolvedValue([])
     const result = await getTutorPersonalHours(actor, '2026-08')

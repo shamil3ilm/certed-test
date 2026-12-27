@@ -2,7 +2,7 @@ import 'server-only'
 import { requireActorCapability } from '@/lib/services/authorization'
 import type { Profile } from '@/lib/auth/profile'
 import { minutesBetween } from '@/lib/attendance/hours'
-import { emptyByKind, type ByKind } from '@/lib/attendance/hours-breakdown'
+import { emptyByKind, sessionWorker, type ByKind } from '@/lib/attendance/hours-breakdown'
 import { kindOf } from '@/lib/attendance/session-kind'
 import { monthWindow } from '@/lib/time/month-window'
 import { getInstituteTimeZone } from '@/lib/services/finance/org-settings'
@@ -210,22 +210,19 @@ export async function getTutorPersonalHours(actor: Profile, month: string): Prom
   const classIds = scope === null ? null : await selectActiveClassIdsAmong(scope)
   if (classIds?.length === 0) return { month, minutes: 0, sessionCount: 0 }
   const { startIso, endIso } = await windowFor(month)
-  // Only sessions attributed to THIS tutor - a co-taught class must not leak a colleague's
-  // hours into your personal total, matching the module's isolation invariant.
-  const mine = (
+  // Only sessions whose working time belongs to THIS person (what they taught, or exams
+  // they monitored) — excluding demos and excluding exams taught for another monitor.
+  const working = (
     await selectSessionsForClassesInRange(
       classIds,
       startIso,
       endIso,
       classIds === null ? await selectArchivedClassIds() : undefined,
     )
-  ).filter((r) => r.tutor_id === actor.id)
+  ).filter((r) => sessionWorker(r) === actor.id && kindOf(r) !== 'demo')
   // Only working hours (regular teaching + exam monitoring); demo is excluded.
-  const minutes = mine.reduce((total, r) => {
-    if (kindOf(r) === 'demo') return total
-    return total + (minutesBetween(r.actual_start, r.actual_end) ?? 0)
-  }, 0)
-  return { month, minutes, sessionCount: mine.length }
+  const minutes = working.reduce((total, r) => total + (minutesBetween(r.actual_start, r.actual_end) ?? 0), 0)
+  return { month, minutes, sessionCount: working.length }
 }
 
 /* ------------------------------------------------------------------------------------

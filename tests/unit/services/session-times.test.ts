@@ -493,4 +493,59 @@ describe('saveSessionTimes higher authority requirement on already-recorded time
       '2026-08-05T08:00:00.000Z',
     )
   })
+
+  it('treats equivalent instants (+00:00 vs .000Z) as unchanged when a plain tutor edits summary', async () => {
+    vi.mocked(selectSessionByIdAsService).mockResolvedValue({
+      id: SESSION_ID,
+      class_id: 'class-1',
+      tutor_id: ACTOR,
+      actual_start: '2026-08-05T09:00:00+00:00',
+      actual_end: '2026-08-05T10:00:00+00:00',
+      kind: 'regular',
+      monitor_id: null,
+    } as any)
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: false,
+    } as any)
+
+    await saveSessionTimes(actor, {
+      ...base,
+      sessionId: SESSION_ID,
+      actual_start: EXISTING_START,
+      actual_end: EXISTING_END,
+      summary: 'Recap without shifting times',
+    })
+
+    expect(updateSessionById).toHaveBeenCalled()
+  })
+
+  it('requires mentor or admin approval when clearing the monitor on an already-timed exam', async () => {
+    vi.mocked(selectSessionByIdAsService).mockResolvedValue({
+      id: SESSION_ID,
+      class_id: 'class-1',
+      tutor_id: ACTOR,
+      actual_start: EXISTING_START,
+      actual_end: EXISTING_END,
+      kind: 'exam',
+      monitor_id: OTHER_TUTOR,
+    } as any)
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: false,
+    } as any)
+
+    await expect(
+      saveSessionTimes(actor, {
+        ...base,
+        sessionId: SESSION_ID,
+        actual_start: EXISTING_START,
+        actual_end: EXISTING_END,
+        kind: 'exam',
+        monitor_id: '',
+      }),
+    ).rejects.toThrow(/Modifying already-recorded session times or session type requires approval/)
+  })
 })

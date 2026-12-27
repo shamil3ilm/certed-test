@@ -209,17 +209,34 @@ export async function saveSessionTimes(actor: Profile, input: SaveSessionActionI
   if (rawKind && !isSessionKind(rawKind)) throw new ValidationError('Invalid session type.')
   const kind: SessionKind = rawKind ? (rawKind as SessionKind) : before ? kindOf(before) : 'regular'
 
-  // Modifying already-recorded session times or reclassifying the session type shifts billable
-  // and payable hours retroactively. Edits to an already-timed session require the authority of
-  // the next higher tier (a mentor of this class, or an administrator). Initial entry (when the
-  // session had no recorded window yet) is permitted for the class tutor.
+  // Who monitored it, which only an exam has. A non-exam always clears the monitor (the database
+  // refuses one on any other kind). On an exam, '' means the tutor monitored it and an ABSENT
+  // field leaves an edited exam's monitor alone. Resolved before the lock check so a mentor/admin
+  // escalation also guards changing an exam's monitor.
+  const monitorId =
+    kind !== 'exam'
+      ? null
+      : input.monitor_id == null
+        ? (before?.monitor_id ?? null)
+        : await resolveExamMonitor(actor, String(input.monitor_id).trim(), tutorId)
+
+  const sameInstant = (a: string | null | undefined, b: string | null | undefined) => {
+    if (!a || !b) return a === b
+    return Date.parse(a) === Date.parse(b)
+  }
+
+  // Modifying already-recorded session times, session type, tutor, or exam monitor shifts
+  // billable and payable hours retroactively. Edits to an already-timed session require the
+  // authority of the next higher tier (a mentor of this class, or an administrator). Initial
+  // entry (when the session had no recorded window yet) is permitted for the class tutor.
   const hasExistingRecordedTimes = Boolean(before && before.actual_start && before.actual_end)
   const isChangingRecordedTimes =
     hasExistingRecordedTimes &&
-    (window.start !== before!.actual_start ||
-      window.end !== before!.actual_end ||
+    (!sameInstant(window.start, before!.actual_start) ||
+      !sameInstant(window.end, before!.actual_end) ||
       kind !== kindOf(before!) ||
-      tutorId !== (before!.tutor_id ?? null))
+      tutorId !== (before!.tutor_id ?? null) ||
+      monitorId !== (before!.monitor_id ?? null))
 
   if (isChangingRecordedTimes) {
     const { isAdmin, isSubAdmin, hasMentorAuthority } = await loadPersonaFlags(actor.id)
@@ -230,16 +247,6 @@ export async function saveSessionTimes(actor: Profile, input: SaveSessionActionI
       )
     }
   }
-
-  // Who monitored it, which only an exam has. A non-exam always clears the monitor (the database
-  // refuses one on any other kind). On an exam, '' means the tutor monitored it and an ABSENT
-  // field leaves an edited exam's monitor alone.
-  const monitorId =
-    kind !== 'exam'
-      ? null
-      : input.monitor_id == null
-        ? (before?.monitor_id ?? null)
-        : await resolveExamMonitor(actor, String(input.monitor_id).trim(), tutorId)
 
   // A tutor cannot teach two classes at once - reject a window that overlaps another of this
   // tutor's sessions. An edit excludes ITSELF by id; a new session excludes nothing. An exam

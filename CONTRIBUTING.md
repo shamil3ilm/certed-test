@@ -86,7 +86,7 @@ Both run the same scripts CI runs. They are a subset of CI, not a substitute for
 
 ## Database changes
 
-- Add a migration in `supabase/migrations/` using the next free number (the active migration chain head is currently `0126_pay_follows_the_worker.sql`). Never trust a hard-coded range quoted in prose.
+- Add a migration in `supabase/migrations/` using the next free number (highest-numbered migration file in `supabase/migrations/`, e.g. `0128_monthly_cleanup_policy.sql`). Never trust a hard-coded range quoted in prose.
 - Migrations must be idempotent where practical and safe to replay.
 - Follow [docs/migration-checklist.md](docs/migration-checklist.md).
 - After schema changes, regenerate the rebuild snapshot with `npm run db:rebuild-snapshot` — the pre-commit hook blocks the migration commit until you do.

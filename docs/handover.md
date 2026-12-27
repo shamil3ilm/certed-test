@@ -1,6 +1,6 @@
 # Handover — the state of the world
 
-**Last reviewed: 2026-12-18.**
+**Last reviewed: 2026-12-27.**
 
 The repository's CI is green and its tests pass, which says the code is consistent with itself. It does not say the running system is finished. This file is the register of what is still open, so someone arriving at a clean clone does not have to infer it.
 
@@ -14,13 +14,7 @@ Each item says what is wrong or missing, what "done" looks like, and where the d
 
 ## Blocking — the live system is degraded until these close
 
-### 1. Code release & `0000_full_rebuild.sql` snapshot pending after `0127` and `0128`
-
-Migrations through `0128_monthly_cleanup_policy.sql` (`0127_assignment_types_update.sql` and `0128_monthly_cleanup_policy.sql`) are now **applied on both staging and production**. Until the matching branch code ships, legacy `'assignment'`/`'project'`/`'test'` rows are already normalised to `'homework'` / `'evaluation'` and `org_settings.cleanup_policy` is present.
-
-**Done looks like:** `supabase/rebuild/0000_full_rebuild.sql` regenerated alongside `0127` and `0128` (`npm run db:rebuild-snapshot:local`), full CI/typecheck/tests passing, and the matching code deployed to `shamil3ilm/certed-test` (staging) first, then `certedapp/wed_cert` (production).
-
-**The order of work:** everything is proven on staging (`shamil3ilm/certed-test`) first, then production (`certedapp/wed_cert`) follows. So a fix that is "done" in this register means done on staging unless it says otherwise, and production is taken through the same steps afterwards.
+None currently — migrations through `0128_monthly_cleanup_policy.sql` and matching application code are synced, and `supabase/rebuild/0000_full_rebuild.sql` matches the migration chain (`0001..0128`). Deployments always go to `shamil3ilm/certed-test` (staging) first, then `certedapp/wed_cert` (production).
 
 ---
 
