@@ -32,11 +32,26 @@ describe('createTag', () => {
   it('rejects a non-staff actor', async () => {
     vi.mocked(loadPersonaFlags).mockResolvedValueOnce({
       isAdmin: false,
+      isSubAdmin: false,
       isTutor: false,
+      isMentor: false,
       hasMentorAuthority: false,
     } as any)
     await expect(createTag(student, 'Priority')).rejects.toBeInstanceOf(PermissionError)
     expect(insertTag).not.toHaveBeenCalled()
+  })
+
+  it('lets a mentor create a tag', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({
+      isAdmin: false,
+      isSubAdmin: false,
+      isTutor: false,
+      isMentor: true,
+      hasMentorAuthority: true,
+    } as any)
+    vi.mocked(selectAllTags).mockResolvedValueOnce([])
+    vi.mocked(insertTag).mockResolvedValueOnce({ id: 't-m', name: 'Follow-up', color: null })
+    await expect(createTag(staff, 'Follow-up')).resolves.toEqual({ id: 't-m', name: 'Follow-up', color: null })
   })
 
   it('returns an existing tag case-insensitively instead of duplicating', async () => {

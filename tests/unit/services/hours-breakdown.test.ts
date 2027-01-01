@@ -10,7 +10,7 @@ vi.mock('@/lib/data/analytics', () => ({
   selectSessionsWorkedByPersonInRange: vi.fn(),
 }))
 vi.mock('@/lib/data/classes', () => ({ selectArchivedClassIds: vi.fn() }))
-vi.mock('@/lib/data/class-membership', () => ({ selectActiveStudentIdsByClassIds: vi.fn() }))
+vi.mock('@/lib/data/personas', () => ({ selectScopedMenteeIds: vi.fn(async () => []) }))
 vi.mock('@/lib/permission/class', () => ({ isMentoringOversight: vi.fn(), mentoringScopeClassIds: vi.fn() }))
 vi.mock('@/lib/data/subjects', () => ({ selectSubjectsByIds: vi.fn() }))
 vi.mock('@/lib/permission/mentor', () => ({ canMentor: vi.fn() }))
@@ -29,7 +29,7 @@ import {
   selectSessionsWorkedByPersonInRange,
 } from '@/lib/data/analytics'
 import { selectArchivedClassIds } from '@/lib/data/classes'
-import { selectActiveStudentIdsByClassIds } from '@/lib/data/class-membership'
+import { selectScopedMenteeIds } from '@/lib/data/personas'
 import { isMentoringOversight, mentoringScopeClassIds } from '@/lib/permission/class'
 import { selectSubjectsByIds } from '@/lib/data/subjects'
 import { canMentor } from '@/lib/permission/mentor'
@@ -254,10 +254,15 @@ describe('getStudentHoursReceived - who may read a student’s hours', () => {
     expect(await getStudentHoursReceived(actor(SARA), SARA, '2026-08')).toBeNull()
   })
 
-  it('names who monitored the student’s exam', async () => {
+  it('withholds exam monitor identities from student viewers, while showing them to mentors/admins', async () => {
     vi.mocked(selectSessionsByIdsInRange).mockResolvedValue([session('s1', { kind: 'exam', monitor_id: MON })] as never)
-    const out = await getStudentHoursReceived(actor(SARA), SARA, '2026-08')
-    expect(out?.examMonitors).toEqual([{ monitorId: MON, monitorName: 'Maya Monitor', minutes: 60 }])
+    const studentOut = await getStudentHoursReceived(actor(SARA), SARA, '2026-08')
+    expect(studentOut?.examMonitors).toEqual([])
+
+    vi.mocked(canMentor).mockResolvedValueOnce(true)
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ isSubAdmin: false, hasMentorAuthority: true } as never)
+    const mentorOut = await getStudentHoursReceived(actor(MON), SARA, '2026-08')
+    expect(mentorOut?.examMonitors).toEqual([{ monitorId: MON, monitorName: 'Maya Monitor', minutes: 60 }])
   })
 })
 
@@ -331,11 +336,20 @@ describe('getStudentMonth - the sessions behind a student`s totals', () => {
     expect(out.ledger).toHaveLength(1)
   })
 
-  it('names an exam`s monitor and the student`s own join time', async () => {
+  it('hides colleague exam monitor names from student viewers in ledger rows, keeping join time and exposing monitorName to mentors', async () => {
     vi.mocked(selectMarksForStudentInDates).mockResolvedValue([mark('e', 'late', '2026-08-05T10:07:00.000Z')])
     vi.mocked(selectSessionsByIdsInRange).mockResolvedValue([session('e', { kind: 'exam', monitor_id: MON })] as never)
-    const { ledger } = await getStudentMonth(actor(SARA), SARA, '2026-08')
-    expect(ledger[0]).toMatchObject({ kind: 'exam', monitorName: 'Maya Monitor', joinAt: '2026-08-05T10:07:00.000Z' })
+    const { ledger: studentLedger } = await getStudentMonth(actor(SARA), SARA, '2026-08')
+    expect(studentLedger[0]).toMatchObject({ kind: 'exam', monitorName: null, joinAt: '2026-08-05T10:07:00.000Z' })
+
+    vi.mocked(canMentor).mockResolvedValueOnce(true)
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ isSubAdmin: false, hasMentorAuthority: true } as never)
+    const { ledger: mentorLedger } = await getStudentMonth(actor(MON), SARA, '2026-08')
+    expect(mentorLedger[0]).toMatchObject({
+      kind: 'exam',
+      monitorName: 'Maya Monitor',
+      joinAt: '2026-08-05T10:07:00.000Z',
+    })
   })
 
   it('refuses a stranger before reading anything', async () => {
@@ -389,7 +403,7 @@ describe('getMenteesHoursReceived - a mentor`s roll-up', () => {
   beforeEach(() => {
     vi.mocked(isMentoringOversight).mockResolvedValue(false)
     vi.mocked(mentoringScopeClassIds).mockResolvedValue(['class-1', 'class-2'])
-    vi.mocked(selectActiveStudentIdsByClassIds).mockResolvedValue([SARA, 'student-sam'])
+    vi.mocked(selectScopedMenteeIds).mockResolvedValue([SARA, 'student-sam'])
     vi.mocked(getProfileLabelsByIds).mockResolvedValue(
       new Map([
         [SARA, { name: 'Sara Student', role: 'student' }],

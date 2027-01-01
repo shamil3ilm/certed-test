@@ -109,8 +109,8 @@ describe('getMenteeListView', () => {
     class_level: 'Grade 7',
   }
 
-  it('builds the oversight roster (all mentorship links) for a viewer without mentor authority', async () => {
-    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ hasMentorAuthority: false } as any)
+  it('builds the oversight roster (all mentorship links) for an oversight sub_admin/admin without mentor authority', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ isSubAdmin: true, hasMentorAuthority: false } as any)
     vi.mocked(listMentorships).mockResolvedValueOnce([
       { student_id: 'stud-1' },
       { student_id: 'stud-2' },
@@ -141,7 +141,7 @@ describe('getMenteeListView', () => {
     // A student with two mentors appears twice in `mentorships`; passing the raw list would
     // put a duplicate id in the `.in()` and, worse, overstate nothing visible while making
     // the URL longer than it needs to be.
-    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ hasMentorAuthority: false } as any)
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ isSubAdmin: true, hasMentorAuthority: false } as any)
     vi.mocked(listMentorships).mockResolvedValueOnce([
       { student_id: 'stud-1' },
       { student_id: 'stud-2' },
@@ -151,6 +151,21 @@ describe('getMenteeListView', () => {
     vi.mocked(buildStudentRelationshipSubtitles).mockResolvedValueOnce(new Map())
     await getMenteeListView(tutor, PAGE)
     expect(vi.mocked(selectProfilePage).mock.calls[0][1].ids).toEqual(['stud-1', 'stud-2'])
+  })
+
+  it('fails closed for a plain tutor without mentor authority (returns empty mentee list)', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: false,
+    } as any)
+    vi.mocked(studentIdsOfMentor).mockResolvedValueOnce([])
+    vi.mocked(selectProfilePage).mockResolvedValueOnce({ items: [], total: 0 } as any)
+    vi.mocked(buildStudentRelationshipSubtitles).mockResolvedValueOnce(new Map())
+    const res = await getMenteeListView(tutor, PAGE)
+    expect(res.isOversight).toBe(false)
+    expect(res.items).toEqual([])
+    expect(listMentorships).not.toHaveBeenCalled()
   })
 
   it('orders and searches in SQL, and asks for the requested page', async () => {
@@ -168,7 +183,7 @@ describe('getMenteeListView', () => {
   })
 
   it('resolves subtitles for the PAGE only, not for every mentee', async () => {
-    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ hasMentorAuthority: false } as any)
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({ isSubAdmin: true, hasMentorAuthority: false } as any)
     vi.mocked(listMentorships).mockResolvedValueOnce([{ student_id: 'stud-1' }, { student_id: 'stud-2' }] as any)
     vi.mocked(selectProfilePage).mockResolvedValueOnce({ items: [STUD1], total: 2 } as any)
     vi.mocked(buildStudentRelationshipSubtitles).mockResolvedValueOnce(new Map([['stud-1', 'Grade 8 - Maths']]))

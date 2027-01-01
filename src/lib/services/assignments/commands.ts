@@ -93,11 +93,8 @@ export async function createAssignmentFromApiInput(
 }
 
 /** Resolves an assignment and proves the actor may WRITE its class. Uses canWriteClass
- *  (admin or tutor-of-class, mirroring the assignments teaches_class_write RLS) and NOT
- *  canManageClass - a mentor's oversight, even with a manageClassContent override, must
- *  not reach content edits. This matters because the due-date-change edit path writes via
- *  the service role (RLS-bypassing), so this app guard is the only gate there.
- *  Authorizing against the assignment's OWN class - never a client-supplied class id. */
+ *  (admin, sub_admin, tutor-of-class, or mentor of an enrolled mentee via teaches_class_write
+ *  0129). Authorizing against the assignment's OWN class - never a client-supplied class id. */
 async function requireManageable(actor: Profile, id: string): Promise<Assignment> {
   const assignment = await getAssignment(id)
   if (!assignment) throw new NotFoundError('Assignment not found')

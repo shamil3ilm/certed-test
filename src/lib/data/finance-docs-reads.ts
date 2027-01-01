@@ -161,6 +161,15 @@ export async function selectDocById(kind: FinanceKind, id: string): Promise<Fina
   return data ? toDoc(kind, data as unknown as Record<string, unknown>) : null
 }
 
+/** Admin-client single-doc lookup for capability-authorized readers (e.g. viewFinance override). */
+export async function selectDocByIdAsService(kind: FinanceKind, id: string): Promise<FinanceDoc | null> {
+  const k = KIND[kind]
+  const admin = createAdminClient()
+  const { data, error } = await admin.from(k.table).select(docColumns(k)).eq('id', id).maybeSingle()
+  if (error) throw new Error(`${kind}.getByIdAsService: ${error.message}`)
+  return data ? toDoc(kind, data as unknown as Record<string, unknown>) : null
+}
+
 export async function selectDocLines(kind: FinanceKind, id: string): Promise<FinanceLine[]> {
   const k = KIND[kind]
   const admin = createAdminClient()

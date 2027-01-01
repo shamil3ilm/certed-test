@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import type { Profile } from '@/lib/auth/profile'
+import { requireAdminPersona } from '@/lib/permission/personas'
 import { updateOrgProfile, type OrgProfilePatch } from '@/lib/data/org-settings'
 import { auditPrivilegedAction } from '@/lib/services/service-helpers'
 import { ValidationError } from '@/lib/errors'
@@ -44,6 +45,7 @@ export function validateOrgProfileInput(input: unknown): OrgProfilePatch {
 }
 
 export async function saveOrgProfile(actor: Profile, patch: OrgProfilePatch): Promise<void> {
+  await requireAdminPersona(actor)
   await updateOrgProfile(patch)
   await auditPrivilegedAction(actor, 'org.settings_update', 'org_settings', 'org_settings')
 }

@@ -21,12 +21,12 @@ async function deleteCommentsForEntities(entityType: 'meet' | 'announcement', en
   }
 }
 
-async function deleteAnnouncementAttachments(announcementIds: string[]): Promise<void> {
+async function deleteAttachmentsForAnnouncements(announcementIds: string[]): Promise<void> {
   if (announcementIds.length === 0) return
   const admin = createAdminClient()
   for (let i = 0; i < announcementIds.length; i += COMMENT_CHUNK_SIZE) {
     const chunk = announcementIds.slice(i, i + COMMENT_CHUNK_SIZE)
-    const { error } = await admin.from('announcement_attachments').delete().in('announcement_id', chunk)
+    const { error } = await admin.from('attachments').delete().in('announcement_id', chunk)
     if (error) throw new Error(`cleanup.deleteAnnouncementAttachments: ${error.message}`)
   }
 }
@@ -70,7 +70,13 @@ export async function deletePastAnnouncementsBefore(monthStartIso: string): Prom
   const [archivedRes, expiredRes, unscheduledOldRes] = await Promise.all([
     admin.from('announcements').delete().eq('status', 'archived').select('id'),
     admin.from('announcements').delete().lt('expires_at', monthStartIso).select('id'),
-    admin.from('announcements').delete().is('expires_at', null).lt('created_at', monthStartIso).select('id'),
+    admin
+      .from('announcements')
+      .delete()
+      .is('expires_at', null)
+      .lt('created_at', monthStartIso)
+      .or(`publish_at.is.null,publish_at.lt.${monthStartIso}`)
+      .select('id'),
   ])
   if (archivedRes.error) throw new Error(`cleanup.announcements(archived): ${archivedRes.error.message}`)
   if (expiredRes.error) throw new Error(`cleanup.announcements(expired): ${expiredRes.error.message}`)
@@ -82,7 +88,7 @@ export async function deletePastAnnouncementsBefore(monthStartIso: string): Prom
       ),
     ),
   ]
-  await Promise.all([deleteCommentsForEntities('announcement', ids), deleteAnnouncementAttachments(ids)])
+  await Promise.all([deleteCommentsForEntities('announcement', ids), deleteAttachmentsForAnnouncements(ids)])
   return ids.length
 }
 

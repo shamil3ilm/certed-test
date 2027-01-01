@@ -5,7 +5,7 @@ import { buildReceiptHtml, buildPayslipHtml, type OrgInfo } from '@/lib/pdf/temp
 import { brandAssets } from '@/lib/pdf/brand-assets'
 import { htmlToPdf } from '@/lib/pdf/render-pdf'
 import { formatDate } from '@/lib/time/format'
-import { getDoc, getDocLines, type FinanceKind } from '@/lib/services/finance/finance-docs'
+import { getDoc, getDocAsService, getDocLines, type FinanceKind } from '@/lib/services/finance/finance-docs'
 
 /**
  * Finance PDFs are generated on demand (printed when downloaded) and never
@@ -72,10 +72,14 @@ export async function resolveDocForViewer(
   viewer: { id: string; role?: string },
 ): Promise<FinanceDoc | null> {
   const { actorHasCapability } = await import('@/lib/services/authorization')
-  const doc = await getDoc(kind, id)
-  if (!doc) return null
   const canViewFinance = await actorHasCapability(viewer.id, 'viewFinance')
-  if (!canViewFinance && doc.party_id !== viewer.id) return null
+  if (canViewFinance) {
+    return getDocAsService(viewer.id, kind, id)
+  }
+  const ownCapability = kind === 'receipt' ? 'viewReceipts' : 'viewPayslips'
+  if (!(await actorHasCapability(viewer.id, ownCapability))) return null
+  const doc = await getDoc(kind, id)
+  if (!doc || doc.party_id !== viewer.id) return null
   return doc
 }
 

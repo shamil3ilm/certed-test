@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/permission', () => ({ canManageClass: vi.fn() }))
+vi.mock('@/lib/permission/class', () => ({ mentorAuthorityClassIds: vi.fn(async () => new Set()) }))
 vi.mock('@/lib/permission/class-write', () => ({ canWriteClass: vi.fn() }))
 vi.mock('@/lib/permission/personas', () => ({ loadPersonaFlags: vi.fn() }))
 vi.mock('@/lib/services/class-tutor-validation', () => ({ assertClassTutor: vi.fn() }))
@@ -25,8 +26,11 @@ vi.mock('@/lib/data/attendance', () => ({ studentHasAttendance: vi.fn() }))
 vi.mock('@/lib/services/service-helpers', () => ({ auditPrivilegedAction: vi.fn() }))
 
 import { canWriteClass } from '@/lib/permission/class-write'
+import { mentorAuthorityClassIds } from '@/lib/permission/class'
+import { loadPersonaFlags } from '@/lib/permission/personas'
 import { notifyBestEffort } from '@/lib/services/notifications'
 import { selectSessionByIdAsService, deleteSessionById } from '@/lib/data/class-sessions'
+import { PermissionError } from '@/lib/errors'
 import { deleteSessionTimes } from '@/lib/services/attendance/sessions'
 
 const TUTOR = 'a0000000-0000-4000-8000-000000000001'
@@ -49,6 +53,12 @@ const session = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(canWriteClass).mockResolvedValue(true)
+  vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set())
+  vi.mocked(loadPersonaFlags).mockResolvedValue({
+    isAdmin: true,
+    isSubAdmin: false,
+    hasMentorAuthority: false,
+  } as never)
 })
 
 describe('deleteSessionTimes tells whoever the hours were', () => {
@@ -76,9 +86,31 @@ describe('deleteSessionTimes tells whoever the hours were', () => {
   })
 
   it('tells nobody about a session the person removing it worked themselves', async () => {
-    vi.mocked(selectSessionByIdAsService).mockResolvedValue(session() as never)
+    vi.mocked(selectSessionByIdAsService).mockResolvedValue(session({ actual_start: null, actual_end: null }) as never)
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: false,
+    } as never)
     await deleteSessionTimes({ id: TUTOR } as never, SESSION)
     expect(notifyBestEffort).not.toHaveBeenCalled()
+  })
+
+  it('allows a mentor to delete an already-timed session in their mentee class, while blocking a plain tutor on teaching-only class', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: true,
+    } as never)
+    // Mentor on class-1 (mentee class) -> allowed to delete timed session.
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['class-1']))
+    vi.mocked(selectSessionByIdAsService).mockResolvedValue(session({ class_id: 'class-1' }) as never)
+    await deleteSessionTimes({ id: TUTOR } as never, SESSION)
+    expect(deleteSessionById).toHaveBeenCalledWith(SESSION)
+
+    // Same dual mentor+tutor on class-2 (teaching-only, not a mentee class) -> blocked from deleting timed session.
+    vi.mocked(selectSessionByIdAsService).mockResolvedValue(session({ class_id: 'class-2' }) as never)
+    await expect(deleteSessionTimes({ id: TUTOR } as never, SESSION)).rejects.toBeInstanceOf(PermissionError)
   })
 
   it('tells nobody when the session had no worker', async () => {

@@ -11,6 +11,7 @@ import {
   selectTimedAttendanceForStudent,
 } from '@/lib/data/analytics'
 import { requireAdminPersona } from '@/lib/permission/personas'
+import { sessionWorker } from '@/lib/attendance/hours-breakdown'
 import { listAssignments } from '@/lib/services/assignments'
 import { myClassIds } from '@/lib/services/classes'
 import { summarizeAttendanceForStudent } from '@/lib/services/attendance'
@@ -63,9 +64,18 @@ export async function getTutorAnalytics(me: Profile): Promise<TutorAnalytics> {
   ])
   const submissions = assignments.length ? await listActiveSubmissions(assignments.map((a) => a.id)) : []
   const graded = submissions.filter((s) => s.score != null && s.graded_at != null).length
-  // Teaching hours come from the recorded session window (start -> end). Demo sessions
-  // are never working time (matching /my-hours and the teaching-hours report).
-  const workingSessions = sessions.filter((s) => kindOf(s) !== 'demo')
+  // Teaching hours come from recorded sessions worked BY this actor (tutor_id or
+  // monitor_id for monitored exams), excluding demo sessions — matching /my-hours and
+  // preventing co-tutors or mentors from counting another tutor's class sessions.
+  const mySessions = sessions.filter(
+    (s) =>
+      sessionWorker({
+        tutor_id: (s as { tutor_id?: string | null }).tutor_id ?? null,
+        kind: kindOf(s),
+        monitor_id: (s as { monitor_id?: string | null }).monitor_id ?? null,
+      }) === me.id,
+  )
+  const workingSessions = mySessions.filter((s) => kindOf(s) !== 'demo')
   const teachingMinutes = sumMinutes(workingSessions.map((s) => minutesBetween(s.actual_start, s.actual_end)))
   const attendance = summarizeAttendance(statuses as ReadonlyArray<{ status: AttendanceStatus }>)
   return {

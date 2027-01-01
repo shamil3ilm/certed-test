@@ -95,9 +95,8 @@ export async function assertMayAttachToResource(actor: Profile, resourceId: stri
  * a transport adapter should delegate to a named domain function, not implement the
  * workflow itself.
  *
- * Class-owned kinds (assignment, announcement) gate on canWriteClass, the tutor-only
- * mirror of `teaches_class_write` that the owners' own write policies use, so this guard
- * cannot be looser than the DB.
+ * Class-owned kinds (assignment, announcement) gate on canWriteClass, mirroring
+ * `teaches_class_write` (0129) so app guards and DB RLS agree.
  */
 export async function assertMayAttach(
   actor: Profile,
@@ -119,9 +118,13 @@ export async function assertMayAttach(
       ? await selectAssignmentClassIdAsService(owner.id)
       : await selectAnnouncementClassIdAsService(owner.id)
   if (!classOwner) throw new NotFoundError()
+  if ((classOwner as { status?: string }).status && (classOwner as { status?: string }).status !== 'active') {
+    throw new ValidationError(`That ${owner.kind} is archived.`)
+  }
   if (!(await canWriteClass(actor, classOwner.class_id))) {
     throw new PermissionError(`Not allowed to attach to this ${owner.kind}.`)
   }
+  if (classOwner.class_id) await assertClassActive(classOwner.class_id)
   await assertUnderAttachmentCap(owner)
   return { replacedResourceId: null }
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/permission', () => ({ canManageClass: vi.fn() }))
+vi.mock('@/lib/permission/class', () => ({ mentorAuthorityClassIds: vi.fn(async () => new Set()) }))
 vi.mock('@/lib/permission/personas', () => ({ loadPersonaFlags: vi.fn() }))
 vi.mock('@/lib/services/class-tutor-validation', () => ({ assertClassTutor: vi.fn() }))
 vi.mock('@/lib/services/users', () => ({ getProfileById: vi.fn() }))
@@ -28,6 +29,7 @@ vi.mock('@/lib/data/attendance', () => ({ studentHasAttendance: vi.fn() }))
 vi.mock('@/lib/services/service-helpers', () => ({ auditPrivilegedAction: vi.fn() }))
 
 import { canManageClass } from '@/lib/permission'
+import { mentorAuthorityClassIds } from '@/lib/permission/class'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { getProfileById } from '@/lib/services/users'
 import { notifyBestEffort, notifyClassRoleBestEffort } from '@/lib/services/notifications'
@@ -50,8 +52,8 @@ const actor = { id: TUTOR } as never
 const base = { classId: 'class-1', sessionDate: '2026-08-05' }
 const window = { actual_start: '2026-08-05T10:00:00Z', actual_end: '2026-08-05T11:00:00Z' }
 
-function asRole(isAdmin: boolean, isSubAdmin = false) {
-  vi.mocked(loadPersonaFlags).mockResolvedValue({ isAdmin, isSubAdmin } as never)
+function asRole(isAdmin: boolean, isSubAdmin = false, hasMentorAuthority = false) {
+  vi.mocked(loadPersonaFlags).mockResolvedValue({ isAdmin, isSubAdmin, hasMentorAuthority } as never)
 }
 
 function monitorProfile(over: Record<string, unknown> = {}) {
@@ -136,18 +138,29 @@ describe('saveSessionTimes - exam monitor', () => {
   it('refuses a tutor naming ANOTHER person - that moves hours onto someone else`s pay', async () => {
     monitorProfile()
     await expect(saveSessionTimes(actor, { ...base, ...window, kind: 'exam', monitor_id: MONITOR })).rejects.toThrow(
-      /Only a Super Admin or Admin/,
+      /Only a Super Admin, Admin, or class Mentor/,
     )
     expect(insertSession).not.toHaveBeenCalled()
   })
 
-  it('refuses someone who is NOT the session tutor naming THEMSELVES - a mentor cannot credit exam hours to themselves', async () => {
+  it('refuses someone who is NOT the session tutor or class mentor naming THEMSELVES', async () => {
     const MENTOR = 'a0000000-0000-4000-8000-000000000007'
     monitorProfile({ id: MENTOR, role: 'mentor' })
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set())
+    asRole(false, false, true)
     await expect(
       saveSessionTimes({ id: MENTOR } as never, { ...base, ...window, kind: 'exam', monitor_id: MENTOR }),
-    ).rejects.toThrow(/Only a Super Admin or Admin/)
+    ).rejects.toThrow(/Only a Super Admin, Admin, or class Mentor/)
     expect(insertSession).not.toHaveBeenCalled()
+  })
+
+  it('lets a class mentor designate an exam monitor for their mentee class', async () => {
+    const MENTOR = 'a0000000-0000-4000-8000-000000000007'
+    monitorProfile({ id: MENTOR, role: 'mentor' })
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set([base.classId]))
+    asRole(false, false, true)
+    await saveSessionTimes({ id: MENTOR } as never, { ...base, ...window, kind: 'exam', monitor_id: MENTOR })
+    expect(insertSession).toHaveBeenCalledWith(expect.objectContaining({ kind: 'exam', monitor_id: MENTOR }))
   })
 
   it('refuses a monitor who is revoked or is not staff', async () => {

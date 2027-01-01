@@ -55,8 +55,8 @@ describe('getTutorAnalytics', () => {
     vi.mocked(myClassIds).mockResolvedValueOnce(['c1'])
     // Teaching hours come from the actual session window (start -> end).
     vi.mocked(selectSessionsForClasses).mockResolvedValueOnce([
-      { actual_start: '2026-07-01T10:00:00Z', actual_end: '2026-07-01T11:00:00Z' },
-      { actual_start: '2026-07-02T10:00:00Z', actual_end: '2026-07-02T11:00:00Z' },
+      { tutor_id: 'user-1', actual_start: '2026-07-01T10:00:00Z', actual_end: '2026-07-01T11:00:00Z' },
+      { tutor_id: 'user-1', actual_start: '2026-07-02T10:00:00Z', actual_end: '2026-07-02T11:00:00Z' },
     ] as any)
     vi.mocked(selectAttendanceStatusesForClasses).mockResolvedValueOnce([
       { status: 'present' },
@@ -100,9 +100,15 @@ describe('getTutorAnalytics', () => {
   it('excludes demo sessions from teaching hours and sessions held count', async () => {
     vi.mocked(myClassIds).mockResolvedValueOnce(['c1'])
     vi.mocked(selectSessionsForClasses).mockResolvedValueOnce([
-      { actual_start: '2026-07-01T10:00:00Z', actual_end: '2026-07-01T11:00:00Z', kind: 'regular' },
-      { actual_start: '2026-07-02T10:00:00Z', actual_end: '2026-07-02T11:30:00Z', kind: 'demo' },
-      { actual_start: '2026-07-03T10:00:00Z', actual_end: '2026-07-03T11:00:00Z', kind: 'exam' },
+      { tutor_id: 'user-1', actual_start: '2026-07-01T10:00:00Z', actual_end: '2026-07-01T11:00:00Z', kind: 'regular' },
+      { tutor_id: 'user-1', actual_start: '2026-07-02T10:00:00Z', actual_end: '2026-07-02T11:30:00Z', kind: 'demo' },
+      { tutor_id: 'user-1', actual_start: '2026-07-03T10:00:00Z', actual_end: '2026-07-03T11:00:00Z', kind: 'exam' },
+      {
+        tutor_id: 'other-tutor',
+        actual_start: '2026-07-04T10:00:00Z',
+        actual_end: '2026-07-04T12:00:00Z',
+        kind: 'regular',
+      },
     ] as any)
     vi.mocked(selectAttendanceStatusesForClasses).mockResolvedValueOnce([{ status: 'present' }])
     vi.mocked(listAssignments).mockResolvedValueOnce([])

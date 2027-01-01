@@ -11,6 +11,7 @@ import {
   callIssueDoc,
   selectAllDocs,
   selectDocById,
+  selectDocByIdAsService,
   selectDocLines,
   selectDocPage,
   selectDocPageForParty,
@@ -103,6 +104,12 @@ export async function financeTotalsBase(kind: FinanceKind): Promise<FinanceBaseT
 /** One document by id (RLS: own or admin). */
 export async function getDoc(kind: FinanceKind, id: string): Promise<FinanceDoc | null> {
   return selectDocById(kind, id)
+}
+
+/** One document by id via service role for capability-authorized finance readers. */
+export async function getDocAsService(actorId: string, kind: FinanceKind, id: string): Promise<FinanceDoc | null> {
+  await requireActorCapability(actorId, 'viewFinance')
+  return selectDocByIdAsService(kind, id)
 }
 
 /** Line items for a document. The lines tables have no policy of their own, so

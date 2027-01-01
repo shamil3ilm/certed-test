@@ -26,9 +26,9 @@ import {
   selectSessionsWorkedByPersonInRange,
 } from '@/lib/data/analytics'
 import { selectArchivedClassIds } from '@/lib/data/classes'
-import { selectActiveStudentIdsByClassIds } from '@/lib/data/class-membership'
 import { selectSubjectsByIds } from '@/lib/data/subjects'
 import { canMentor } from '@/lib/permission/mentor'
+import { selectScopedMenteeIds } from '@/lib/data/personas'
 import { isMentoringOversight, mentoringScopeClassIds } from '@/lib/permission/class'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { requireActorCapability } from '@/lib/services/authorization'
@@ -483,11 +483,18 @@ export async function getStudentMonth(actor: Profile, studentId: string, month: 
     byTutor: [],
     examMonitors: [],
   }
-  const hours = (await nameThem([], [raw])).students[0] ?? null
+  const flags = await loadPersonaFlags(actor.id)
+  const isStaffViewer = Boolean(
+    flags.isAdmin || flags.isSubAdmin || flags.isTutor || flags.isMentor || flags.hasMentorAuthority,
+  )
+  const rawHours = (await nameThem([], [raw])).students[0] ?? null
+  // Privacy rule (0123): monitor_id names a colleague's working time, so students must not
+  // see exam monitor names or monitor totals (only admins, sub-admins, tutors, and mentors).
+  const hours = rawHours && !isStaffViewer ? { ...rawHours, examMonitors: [] } : rawHours
 
   const rows = ledgerForStudent(inScope, marks)
   const names = await ledgerNames(
-    idsOf(rows.flatMap((r) => [r.tutorId, r.monitorId])),
+    idsOf(rows.flatMap((r) => (isStaffViewer ? [r.tutorId, r.monitorId] : [r.tutorId]))),
     idsOf(rows.map((r) => r.subjectId)),
   )
   const notes = await selectSessionNotesByIds(rows.filter((r) => r.counted).map((r) => r.sessionId))
@@ -504,7 +511,7 @@ export async function getStudentMonth(actor: Profile, studentId: string, month: 
       tutorId: r.tutorId ?? null,
       tutorName: names.person(r.tutorId, UNASSIGNED),
       kind: r.kind,
-      monitorName: r.monitorId ? names.person(r.monitorId, UNASSIGNED) : null,
+      monitorName: isStaffViewer && r.monitorId ? names.person(r.monitorId, UNASSIGNED) : null,
       status: r.status,
       joinAt: r.joinAt,
       leaveAt: r.leaveAt,
@@ -549,10 +556,8 @@ export interface MenteeHours {
  */
 export async function getMenteesHoursReceived(actor: Profile, month: string): Promise<MenteeHours[]> {
   if (await isMentoringOversight(actor.id)) return []
-  const classIds = await mentoringScopeClassIds(actor)
-  if (classIds.length === 0) return []
-  const studentIds = [...new Set(await selectActiveStudentIdsByClassIds(classIds))]
-  if (studentIds.length === 0) return []
+  const [classIds, studentIds] = await Promise.all([mentoringScopeClassIds(actor), selectScopedMenteeIds(actor.id)])
+  if (classIds.length === 0 || studentIds.length === 0) return []
 
   const [{ startIso, endIso }, labels] = await Promise.all([windowFor(month), getProfileLabelsByIds(studentIds)])
   const sessions = await selectSessionsForClassesInRange(classIds, startIso, endIso)

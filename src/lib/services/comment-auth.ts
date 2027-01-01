@@ -34,19 +34,48 @@ export async function assertCanComment(actor: Profile, entityType: CommentEntity
   // row that does not exist (NotFoundError) from one the caller merely cannot
   // see (PermissionError), and an RLS read returns the same empty result for
   // both - which would report every permission failure as a missing item.
-  // resource / meet / announcement all share one rule: a class member may
-  // comment, and a global (null class) item is academy-wide so any active
-  // participant who reached here may comment.
-  if (entityType === 'resource' || entityType === 'meet' || entityType === 'announcement') {
-    const parent =
-      entityType === 'resource'
-        ? await selectResourceClassIdAsService(entityId)
-        : entityType === 'meet'
-          ? await selectMeetLinkClassIdAsService(entityId)
-          : await selectAnnouncementClassIdAsService(entityId)
+  const nowMs = Date.now()
+  if (entityType === 'resource') {
+    const parent = await selectResourceClassIdAsService(entityId)
     if (!parent) throw new NotFoundError(GONE)
-    if (parent.class_id === null) return // global item: academy-wide, comment allowed
+    if (parent.class_id === null) return
     if (!(await canAccessClass(actor, parent.class_id))) throw new PermissionError(NO_ACCESS)
+    if (
+      (parent.visibility === 'staff' || (parent.status && parent.status !== 'active')) &&
+      !(await canManageClass(actor, parent.class_id))
+    ) {
+      throw new PermissionError(NO_ACCESS)
+    }
+    return
+  }
+  if (entityType === 'meet') {
+    const parent = await selectMeetLinkClassIdAsService(entityId)
+    if (!parent) throw new NotFoundError(GONE)
+    if (parent.class_id === null) {
+      if (parent.active === false) throw new PermissionError(NO_ACCESS)
+      return
+    }
+    if (!(await canAccessClass(actor, parent.class_id))) throw new PermissionError(NO_ACCESS)
+    if (parent.active === false && !(await canManageClass(actor, parent.class_id))) {
+      throw new PermissionError(NO_ACCESS)
+    }
+    return
+  }
+  if (entityType === 'announcement') {
+    const parent = await selectAnnouncementClassIdAsService(entityId)
+    if (!parent) throw new NotFoundError(GONE)
+    const isLive =
+      (!parent.status || parent.status === 'active') &&
+      (!parent.publish_at || Date.parse(parent.publish_at) <= nowMs) &&
+      (!parent.expires_at || Date.parse(parent.expires_at) > nowMs)
+    if (parent.class_id === null) {
+      if (!isLive) throw new PermissionError(NO_ACCESS)
+      return
+    }
+    if (!(await canAccessClass(actor, parent.class_id))) throw new PermissionError(NO_ACCESS)
+    if (!isLive && !(await canManageClass(actor, parent.class_id))) {
+      throw new PermissionError(NO_ACCESS)
+    }
     return
   }
 

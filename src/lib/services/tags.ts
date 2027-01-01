@@ -42,22 +42,19 @@ const colorSchema = z
 
 export const TAG_TONES = TAG_COLORS
 
-/** Who may create an entry in the SHARED tag vocabulary. Tutor or admin only - a mentor is
- *  excluded for the same reason they cannot author documents: the vocabulary is content, and
- *  a mentor holds no manageClassContent. (Attaching a tag is gated separately, per entity,
- *  by assertCanTagEntity below.) */
+/** Who may create an entry in the SHARED tag vocabulary: tutors, mentors, and admins.
+ *  (Attaching a tag is gated separately, per entity, by assertCanTagEntity below.) */
 async function assertIsStaff(actor: Profile): Promise<void> {
   const flags = await loadPersonaFlags(actor.id)
-  if (!flags.isAdmin && !flags.isSubAdmin && !flags.isTutor) {
+  if (!flags.isAdmin && !flags.isSubAdmin && !flags.isTutor && !flags.isMentor && !flags.hasMentorAuthority) {
     throw new PermissionError('Only staff can manage tags.')
   }
 }
 
 /** Permission to attach/detach a tag on a specific entity, by type. This is the single
- *  place that knows how each taggable type is authorized. Tagging is CONTENT authoring, which
- *  is tutor-only (a mentor holds no manageClassContent), so it must NOT admit a mentor:
- *  a class via canWriteClass (tutor of it, or admin), a document via the document matrix
- *  (canDocument 'edit'), which is likewise tutor-only now that the mentor row is read-only. */
+ *  place that knows how each taggable type is authorized: a class via canWriteClass
+ *  (tutor of it, mentor of an enrolled mentee, or admin/sub_admin), a document via the
+ *  document matrix (canDocument 'edit'). */
 async function assertCanTagEntity(actor: Profile, type: TaggableType, entityId: string): Promise<void> {
   if (type === 'class') {
     if (!(await canWriteClass(actor, entityId))) throw new PermissionError('Not authorized to tag this class.')

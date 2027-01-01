@@ -4,6 +4,7 @@ vi.mock('@/lib/permission', () => ({ canManageClass: vi.fn() }))
 vi.mock('@/lib/permission/class', () => ({ mentorAuthorityClassIds: vi.fn() }))
 vi.mock('@/lib/permission/personas', () => ({ loadPersonaFlags: vi.fn() }))
 vi.mock('@/lib/services/class-tutor-validation', () => ({ assertClassTutor: vi.fn() }))
+vi.mock('@/lib/services/users', () => ({ getProfileById: vi.fn() }))
 vi.mock('@/lib/data/class-membership', () => ({
   selectActiveTutorRowsForClass: vi.fn(),
   selectActiveEnrollmentRowsForClass: vi.fn(async () => []),
@@ -27,6 +28,7 @@ import { canManageClass } from '@/lib/permission'
 import { mentorAuthorityClassIds } from '@/lib/permission/class'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { assertClassTutor } from '@/lib/services/class-tutor-validation'
+import { getProfileById } from '@/lib/services/users'
 import { selectActiveTutorRowsForClass } from '@/lib/data/class-membership'
 import {
   insertSession,
@@ -35,7 +37,7 @@ import {
   selectStudentOverlappingSessions,
   updateSessionById,
 } from '@/lib/data/class-sessions'
-import { saveSessionTimes } from '@/lib/services/attendance/sessions'
+import { resolveExamMonitor, saveSessionTimes } from '@/lib/services/attendance/sessions'
 import { PermissionError, ValidationError } from '@/lib/errors'
 
 const ACTOR = 'a0000000-0000-4000-8000-000000000001'
@@ -187,12 +189,30 @@ describe('saveSessionTimes tutor_id guard', () => {
     expect(insertSession).toHaveBeenCalledWith(expect.objectContaining({ tutor_id: null }))
   })
 
-  it('rejects a TUTOR or MENTOR recording a session for ANOTHER tutor', async () => {
-    // Attributing a session to someone else moves billable hours onto THEIR pay slip
-    // (0095), so it stays an academy-authority act - not something a colleague can do.
-    vi.mocked(loadPersonaFlags).mockResolvedValue({ isAdmin: false, isSubAdmin: false } as any)
+  it('rejects a non-mentor TUTOR recording a session for ANOTHER tutor', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: false,
+    } as any)
     await expect(saveSessionTimes(actor, { ...base, tutor_id: OTHER_TUTOR })).rejects.toBeInstanceOf(PermissionError)
     expect(insertSession).not.toHaveBeenCalled()
+  })
+
+  it('lets a class MENTOR record a session for the class tutor in a mentee class, and rejects non-mentee classes', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: true,
+    } as any)
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['class-1']))
+    vi.mocked(assertClassTutor).mockResolvedValue(undefined)
+    await saveSessionTimes(actor, { ...base, tutor_id: OTHER_TUTOR })
+    expect(assertClassTutor).toHaveBeenCalledWith(OTHER_TUTOR, 'class-1')
+    expect(insertSession).toHaveBeenCalledWith(expect.objectContaining({ tutor_id: OTHER_TUTOR }))
+
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['other-class']))
+    await expect(saveSessionTimes(actor, { ...base, tutor_id: OTHER_TUTOR })).rejects.toBeInstanceOf(PermissionError)
   })
 
   it('lets a SUB-ADMIN record for another tutor - RLS already permits it', async () => {
@@ -547,5 +567,28 @@ describe('saveSessionTimes higher authority requirement on already-recorded time
         monitor_id: '',
       }),
     ).rejects.toThrow(/Modifying already-recorded session times or session type requires approval/)
+  })
+})
+
+describe('resolveExamMonitor', () => {
+  it('allows a class mentor to designate another exam monitor on their mentee class, while blocking plain tutors and non-mentee classes', async () => {
+    vi.mocked(getProfileById).mockResolvedValue({ id: OTHER_TUTOR, role: 'tutor', status: 'active' } as any)
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: true,
+    } as any)
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['class-1']))
+    await expect(resolveExamMonitor(actor, OTHER_TUTOR, ACTOR, 'class-1')).resolves.toBe(OTHER_TUTOR)
+
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['other-class']))
+    await expect(resolveExamMonitor(actor, OTHER_TUTOR, ACTOR, 'class-1')).rejects.toBeInstanceOf(PermissionError)
+
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      hasMentorAuthority: false,
+    } as any)
+    await expect(resolveExamMonitor(actor, OTHER_TUTOR, ACTOR, 'class-1')).rejects.toBeInstanceOf(PermissionError)
   })
 })

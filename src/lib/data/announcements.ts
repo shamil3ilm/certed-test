@@ -177,9 +177,20 @@ export async function updateAnnouncement(id: string, patch: AnnouncementPatch): 
  *  tell "no such post" (NotFoundError) from "not your class" (PermissionError),
  *  which an RLS read can't - it returns empty for both. `class_id` is null for an
  *  academy-wide announcement. Mirrors selectMeetLinkClassIdAsService. */
-export async function selectAnnouncementClassIdAsService(id: string): Promise<{ class_id: string | null } | null> {
+export async function selectAnnouncementClassIdAsService(id: string): Promise<{
+  class_id: string | null
+  status?: string
+  publish_at?: string | null
+  expires_at?: string | null
+} | null> {
   const admin = createAdminClient()
-  const { data, error } = await admin.from('announcements').select('class_id').eq('id', id).maybeSingle()
+  const { data, error } = await admin
+    .from('announcements')
+    .select('class_id, status, publish_at, expires_at')
+    .eq('id', id)
+    .maybeSingle()
   if (error) throw new Error(`announcements.selectClassId: ${error.message}`)
-  return (data as { class_id: string | null }) ?? null
+  return (
+    (data as { class_id: string | null; status: string; publish_at: string | null; expires_at: string | null }) ?? null
+  )
 }

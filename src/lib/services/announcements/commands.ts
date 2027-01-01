@@ -26,12 +26,8 @@ import {
 async function requireManageable(actor: Profile, id: string): Promise<Announcement> {
   const announcement = await getAnnouncement(id)
   if (!announcement) throw new NotFoundError('Announcement not found')
-  // canWriteClass, NOT canManageScope: the latter resolves to canManageClass, which admits
-  // a MENTOR over a mentee's class - but the RLS policies behind these writes are the
-  // TUTOR-ONLY teaches_class_write (0079/0092), so the app said yes and Postgres said no,
-  // surfacing as a raw RLS error instead of a clean PermissionError (and passing outright
-  // in mock mode, which has no RLS). canWriteClass treats a null class the same way -
-  // academy-wide is admin-only - so the academy-wide path is unchanged.
+  // canWriteClass mirrors `teaches_class_write` (0129): tutors of the class, mentors of
+  // an enrolled mentee, and admins/sub-admins; null class_id stays admin-only.
   if (!(await canWriteClass(actor, announcement.class_id))) {
     throw new PermissionError('Not authorized for this announcement')
   }

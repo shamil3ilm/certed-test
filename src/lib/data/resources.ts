@@ -205,11 +205,17 @@ export async function incrementResourceDownloadCount(id: string): Promise<void> 
  * it" - an RLS read collapses those two into the same empty result and would
  * report a permission problem as a missing item.
  */
-export async function selectResourceClassIdAsService(id: string): Promise<{ class_id: string | null } | null> {
+export async function selectResourceClassIdAsService(
+  id: string,
+): Promise<{ class_id: string | null; status?: string; visibility?: string } | null> {
   const admin = createAdminClient()
-  const { data, error } = await admin.from('resources').select('class_id').eq('id', id).maybeSingle()
+  const { data, error } = await admin
+    .from('resources')
+    .select('class_id, status, visibility')
+    .eq('id', id)
+    .maybeSingle()
   if (error) throw new Error(`resources.selectClassId: ${error.message}`)
-  return (data as { class_id: string | null }) ?? null
+  return (data as { class_id: string | null; status: string; visibility: string }) ?? null
 }
 
 export type ResourceAttachTarget = {

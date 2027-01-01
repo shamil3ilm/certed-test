@@ -169,10 +169,9 @@ export async function clearAttendanceSession(
   classId: string,
   sessionId: string,
 ): Promise<{ cleared: number }> {
-  // canWriteClass, not canManageClass: the latter admits a MENTOR (pastoral oversight),
-  // but this is a staff WRITE and the table's RLS excludes mentors for this verb. The
-  // write goes through the service-role client, so RLS never runs and this gate is the
-  // only control - a mismatch here is the whole exposure, not a second line of defence (C-08).
+  // canWriteClass mirrors `teaches_class_write` (0129): tutors of the class, mentors of an
+  // enrolled mentee, and admins/sub-admins. Since this runs via the service-role client,
+  // checking canWriteClass here enforces the exact same class boundary.
   if (!(await canWriteClass(actor, classId))) {
     throw new PermissionError('Not allowed to mark attendance for this class.')
   }

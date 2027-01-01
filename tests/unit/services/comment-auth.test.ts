@@ -76,6 +76,31 @@ describe('assertCanComment - resource / meet / announcement (class membership)',
     await expect(assertCanComment(student, 'announcement', 'gone')).rejects.toBeInstanceOf(NotFoundError)
     expect(canAccessClass).not.toHaveBeenCalled()
   })
+
+  it('blocks a student from commenting on staff-only resources, inactive meets, and unlive announcements', async () => {
+    vi.mocked(canAccessClass).mockResolvedValue(true)
+    vi.mocked(canManageClass).mockResolvedValue(false)
+
+    vi.mocked(createAdminClient).mockReturnValueOnce(
+      tableClient({ resources: { data: { class_id: 'c1', status: 'active', visibility: 'staff' }, error: null } }),
+    )
+    await expect(assertCanComment(student, 'resource', 'r-staff')).rejects.toBeInstanceOf(PermissionError)
+
+    vi.mocked(createAdminClient).mockReturnValueOnce(
+      tableClient({ meet_links: { data: { class_id: 'c1', active: false }, error: null } }),
+    )
+    await expect(assertCanComment(student, 'meet', 'm-archived')).rejects.toBeInstanceOf(PermissionError)
+
+    vi.mocked(createAdminClient).mockReturnValueOnce(
+      tableClient({
+        announcements: {
+          data: { class_id: 'c1', status: 'active', publish_at: '2099-01-01T00:00:00Z', expires_at: null },
+          error: null,
+        },
+      }),
+    )
+    await expect(assertCanComment(student, 'announcement', 'an-future')).rejects.toBeInstanceOf(PermissionError)
+  })
 })
 
 describe('assertCanComment - submission (owner or class tutor/admin, never a classmate)', () => {

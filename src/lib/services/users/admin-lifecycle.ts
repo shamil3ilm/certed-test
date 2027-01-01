@@ -39,8 +39,19 @@ const SUB_ADMIN_MANAGEABLE = new Set(['tutor', 'mentor', 'student'])
  *  profile and read its personal detail even though every write is refused. */
 export async function canManageTarget(actor: Profile, targetRole: string): Promise<boolean> {
   const { isAdmin, isSubAdmin } = await loadPersonaFlags(actor.id)
+  let manageUsersAllowed: boolean | null = null
+  try {
+    const { getActorContext } = await import('@/lib/session/actor-context')
+    const ctx = await getActorContext()
+    if (ctx.profile?.id === actor.id) manageUsersAllowed = ctx.capabilities.allowed.has('manageUsers')
+  } catch {
+    // Non-request context (unit tests) - use persona baseline.
+  }
   if (isAdmin) return true
-  return isSubAdmin && SUB_ADMIN_MANAGEABLE.has(targetRole)
+  if (manageUsersAllowed === false) return false
+  if (isSubAdmin) return SUB_ADMIN_MANAGEABLE.has(targetRole)
+  if (manageUsersAllowed === true) return SUB_ADMIN_MANAGEABLE.has(targetRole)
+  return false
 }
 
 export async function requireManageableTarget(actor: Profile, id: string): Promise<Profile> {

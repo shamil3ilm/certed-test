@@ -143,9 +143,11 @@ export async function setMeetLinkActive(id: string, active: boolean): Promise<vo
 /** A meet link's class, SERVICE-ROLE - same reason as
  *  selectResourceClassIdAsService: the comment check must distinguish a missing
  *  row from an invisible one. */
-export async function selectMeetLinkClassIdAsService(id: string): Promise<{ class_id: string | null } | null> {
+export async function selectMeetLinkClassIdAsService(
+  id: string,
+): Promise<{ class_id: string | null; active?: boolean } | null> {
   const admin = createAdminClient()
-  const { data, error } = await admin.from('meet_links').select('class_id').eq('id', id).maybeSingle()
+  const { data, error } = await admin.from('meet_links').select('class_id, active').eq('id', id).maybeSingle()
   if (error) throw new Error(`meetLinks.selectClassId: ${error.message}`)
-  return (data as { class_id: string | null }) ?? null
+  return (data as { class_id: string | null; active: boolean }) ?? null
 }

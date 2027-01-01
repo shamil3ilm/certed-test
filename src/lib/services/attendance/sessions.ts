@@ -105,22 +105,23 @@ const MONITOR_ROLES: ReadonlyArray<Profile['role']> = ['tutor', 'mentor', 'sub_a
  *
  * Naming ANYONE other than the session's own tutor moves exam hours onto that person's working
  * time, which is the same consequence as attributing a session to another tutor, so it carries
- * the same gate: an academy-authority act (admin / sub_admin). That includes naming yourself: a
- * mentor overseeing a mentee class is not its tutor, and recording a session must not let them
- * credit exam hours to themselves. Leaving it blank, or naming the tutor, needs nothing extra.
+ * the same gate: admin, sub_admin, or a mentor overseeing a mentee in this class. Leaving it
+ * blank, or naming the tutor, needs nothing extra.
  * Exported for unit tests.
  */
 export async function resolveExamMonitor(
   actor: Profile,
   requested: string,
   tutorId: string | null,
+  classId?: string,
 ): Promise<string | null> {
   if (!requested || requested === tutorId) return null
   validateUuidField(requested, 'Invalid monitor id.')
-  const { isAdmin, isSubAdmin } = await loadPersonaFlags(actor.id)
-  if (!isAdmin && !isSubAdmin) {
+  const { isAdmin, isSubAdmin, hasMentorAuthority } = await loadPersonaFlags(actor.id)
+  const isClassMentor = Boolean(classId && hasMentorAuthority && (await mentorAuthorityClassIds(actor.id)).has(classId))
+  if (!isAdmin && !isSubAdmin && !isClassMentor) {
     throw new PermissionError(
-      'Only a Super Admin or Admin may record an exam monitored by someone other than the tutor.',
+      'Only a Super Admin, Admin, or class Mentor may record an exam monitored by someone other than the tutor.',
     )
   }
   const monitor = await getProfileById(requested)
@@ -173,9 +174,8 @@ export async function saveSessionTimes(actor: Profile, input: SaveSessionActionI
   }
 
   // The tutor attributed to a session must be a real tutor of this class. An EXPLICIT
-  // id is admin-only unless it's the recorder's own, and is validated + confirmed
-  // assigned to the class either way (so a mentor who passes their own id is rejected,
-  // not silently mislabelled). With NO explicit id:
+  // id is allowed for admin, sub_admin, or a mentor overseeing this class unless it is the
+  // recorder's own, and is validated + confirmed assigned to the class either way. With NO explicit id:
   // - on an edit, PRESERVE the existing tutor (an edit to times or notes must not reattribute
   //   who taught the session);
   // - on a new session, default to the class's assigned tutor (the recorder only if they teach it).
@@ -183,15 +183,10 @@ export async function saveSessionTimes(actor: Profile, input: SaveSessionActionI
   let tutorId: string | null
   if (explicitTutorId) {
     if (explicitTutorId !== actor.id) {
-      // Admin TIER, not the admin persona alone. 0092 gave sub_admin academy-wide
-      // authority over class-scoped tables and widened teaches_class() to match, so RLS
-      // already accepts a sub_admin inserting this row - the app was refusing what the
-      // database permits, which is exactly the app/RLS divergence 0092 set out to remove.
-      // Still barred to a tutor or mentor: attributing a session to someone else moves
-      // billable hours onto THEIR pay slip (0095), so it stays an academy-authority act.
-      const { isAdmin, isSubAdmin } = await loadPersonaFlags(actor.id)
-      if (!isAdmin && !isSubAdmin) {
-        throw new PermissionError('Only a Super Admin or Admin may record a session for another tutor.')
+      const { isAdmin, isSubAdmin, hasMentorAuthority } = await loadPersonaFlags(actor.id)
+      const isClassMentor = hasMentorAuthority && (await mentorAuthorityClassIds(actor.id)).has(classId)
+      if (!isAdmin && !isSubAdmin && !isClassMentor) {
+        throw new PermissionError('Only a Super Admin, Admin, or class Mentor may record a session for another tutor.')
       }
     }
     validateUuidField(explicitTutorId, 'Invalid tutor id.')
@@ -218,7 +213,7 @@ export async function saveSessionTimes(actor: Profile, input: SaveSessionActionI
       ? null
       : input.monitor_id == null
         ? (before?.monitor_id ?? null)
-        : await resolveExamMonitor(actor, String(input.monitor_id).trim(), tutorId)
+        : await resolveExamMonitor(actor, String(input.monitor_id).trim(), tutorId, classId)
 
   const sameInstant = (a: string | null | undefined, b: string | null | undefined) => {
     if (!a || !b) return a === b
@@ -361,21 +356,23 @@ export async function saveSessionTimes(actor: Profile, input: SaveSessionActionI
 }
 
 /**
- * Remove a recorded session. Gated on canWriteClass (the TUTOR-only scope - recording a
- * session uses the wider canManageClass, which admits a mentor; removing one does not),
- * resolved from the row rather than trusted from the caller, and audited with the window
- * that was removed so a monthly total that drops can be explained.
+ * Remove a recorded session. Gated on canWriteClass (tutors, mentors of an enrolled
+ * mentee, and admins/sub-admins since 0129), plus mentor/admin approval when the session
+ * already has recorded times (matching saveSessionTimes and the attendance page UI).
  */
 export async function deleteSessionTimes(actor: Profile, sessionId: string): Promise<void> {
   validateUuidField(sessionId, 'Invalid session id.')
   const session = await selectSessionByIdAsService(sessionId)
   if (!session) throw new NotFoundError('That session no longer exists.')
-  // canWriteClass, not canManageClass: the latter admits a MENTOR (pastoral oversight),
-  // but this is a staff WRITE and the table's RLS excludes mentors for this verb. The
-  // write goes through the service-role client, so RLS never runs and this gate is the
-  // only control - a mismatch here is the whole exposure, not a second line of defence (C-08).
   if (!(await canWriteClass(actor, session.class_id))) {
     throw new PermissionError('Not allowed to remove this session.')
+  }
+  if (session.actual_start && session.actual_end) {
+    const { isAdmin, isSubAdmin, hasMentorAuthority } = await loadPersonaFlags(actor.id)
+    const isMentorForClass = hasMentorAuthority && (await mentorAuthorityClassIds(actor.id)).has(session.class_id)
+    if (!isAdmin && !isSubAdmin && !isMentorForClass) {
+      throw new PermissionError('Removing a session with recorded times requires a mentor or administrator.')
+    }
   }
   await deleteSessionById(sessionId)
   await auditPrivilegedAction(actor, 'attendance.session.delete', 'class', session.class_id, {
