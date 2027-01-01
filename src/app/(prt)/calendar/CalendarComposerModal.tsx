@@ -46,6 +46,7 @@ export function CalendarComposerModal({
   classes,
   tutors,
   isAdmin,
+  canManageGlobal = isAdmin,
   canManageCalendar,
   canManageContent,
   canCreateReminder,
@@ -59,6 +60,7 @@ export function CalendarComposerModal({
   classes: Opt[]
   tutors: Opt[]
   isAdmin: boolean
+  canManageGlobal?: boolean
   canManageCalendar: boolean
   canManageContent: boolean
   canCreateReminder: boolean
@@ -150,6 +152,7 @@ export function CalendarComposerModal({
           classes={classes}
           tutors={tutors}
           isAdmin={isAdmin}
+          allowGlobal={canManageGlobal}
           onSuccess={(message) => {
             toastMessage(message, 'success')
             onCalendarRefresh()
@@ -163,7 +166,7 @@ export function CalendarComposerModal({
           key={`event:${date}`}
           date={date}
           classes={classes}
-          isAdmin={isAdmin}
+          isAdmin={canManageGlobal}
           onSuccess={() => {
             toastMessage('Added to schedule', 'success')
             onCalendarRefresh()
@@ -202,7 +205,7 @@ export function CalendarComposerModal({
           key={`meet:${date}`}
           date={date}
           classes={classes}
-          isAdmin={isAdmin}
+          isAdmin={canManageGlobal}
           onSuccess={() => {
             toastMessage('Meeting link shared', 'success')
             onCalendarRefresh()
@@ -216,7 +219,7 @@ export function CalendarComposerModal({
           key={`announcement:${date}`}
           date={date}
           classes={classes}
-          isAdmin={isAdmin}
+          isAdmin={canManageGlobal}
           onSuccess={() => {
             toastMessage('Announcement posted', 'success')
             onDone()

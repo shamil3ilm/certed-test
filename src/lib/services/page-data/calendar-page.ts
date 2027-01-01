@@ -2,10 +2,10 @@ import type { Profile } from '@/lib/auth/profile'
 import type { Capability } from '@/lib/capabilities'
 import { listClasses, listClassesByIds, myClassScope, type ClassRow } from '@/lib/services/classes'
 import { withClassLabels } from '@/lib/services/classes/class-labels'
-import { selectActiveClassIdsForTutor } from '@/lib/data/class-membership'
+import { selectActiveClassIdsForTutor, selectActiveTutorRefsByClassIds } from '@/lib/data/class-membership'
 import { loadPersonaFlags } from '@/lib/permission/personas'
 import { mentorAuthorityClassIds } from '@/lib/permission/class'
-import { listActiveTeacherCandidates } from '@/lib/services/users'
+import { getProfileNamesByIds, listActiveTeacherCandidates } from '@/lib/services/users'
 
 /**
  * Active classes as picker options, labelled "Student - Subject" from the live student and
@@ -92,10 +92,34 @@ export async function loadCalendarPageData(profile: Profile, caps: ReadonlySet<C
     }
   }
   const myClasses = visibleClassIds === null ? await listClasses() : await listClassesByIds(visibleClassIds)
+  let tutors: { id: string; name: string }[] = []
+  if (canManage || canManageContent) {
+    if (visibleClassIds === null) {
+      tutors = await listActiveTeacherCandidates()
+    } else {
+      const refs = await selectActiveTutorRefsByClassIds(visibleClassIds)
+      const ids = [...new Set([...refs.map((r) => r.tutor_id), profile.id])]
+      const names = await getProfileNamesByIds(ids)
+      const selfLabel = profile.full_name ?? profile.email
+      tutors = ids.map((id) => ({ id, name: names.get(id) ?? (id === profile.id ? selfLabel : 'Tutor') }))
+    }
+  }
   return {
     canManage,
     isAdmin,
     classes: await pickerClasses(myClasses, visibleClassIds === null),
-    tutors: canManage || canManageContent ? [{ id: profile.id, name: profile.full_name ?? profile.email }] : [],
+    tutors,
   }
+}
+
+/** Active tutor ids per class id for narrowing the timetable slot tutor picker. */
+export async function loadTutorsByClassMap(classIds: string[]): Promise<Record<string, string[]>> {
+  if (classIds.length === 0) return {}
+  const refs = await selectActiveTutorRefsByClassIds(classIds)
+  const map: Record<string, string[]> = {}
+  for (const ref of refs) {
+    if (!map[ref.class_id]) map[ref.class_id] = []
+    if (!map[ref.class_id].includes(ref.tutor_id)) map[ref.class_id].push(ref.tutor_id)
+  }
+  return map
 }

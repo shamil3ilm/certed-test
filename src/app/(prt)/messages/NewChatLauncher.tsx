@@ -7,8 +7,16 @@ import { Modal } from '../Modal'
 import { Card } from '@/lib/ui'
 import { NewMessageForm } from './NewMessageForm'
 
-export function NewChatLauncher({ contacts }: { contacts: Contact[] }) {
-  const [open, setOpen] = useState(false)
+export function NewChatLauncher({
+  contacts,
+  initialOpen = false,
+  initialRecipientId,
+}: {
+  contacts: Contact[]
+  initialOpen?: boolean
+  initialRecipientId?: string
+}) {
+  const [open, setOpen] = useState(initialOpen)
 
   if (contacts.length === 0) {
     return (
@@ -41,7 +49,7 @@ export function NewChatLauncher({ contacts }: { contacts: Contact[] }) {
         <p className="mb-3 text-sm text-slate-600">
           Start a new conversation with anyone you&apos;re allowed to contact.
         </p>
-        <NewMessageForm contacts={contacts} />
+        <NewMessageForm contacts={contacts} initialRecipientId={initialRecipientId} />
       </Modal>
     </>
   )

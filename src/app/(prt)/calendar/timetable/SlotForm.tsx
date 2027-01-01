@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { DAYS, type Opt } from './types'
 import { ClassSelect, TutorSelect } from './pickers'
 import { Input, Select } from '../../form'
@@ -9,13 +9,15 @@ import { useViewerTimeZone } from '../../ViewerTimeZone'
 export function SlotForm({
   classes,
   tutors,
+  tutorsByClass,
   busy,
   onSubmit,
 }: {
   classes: Opt[]
   tutors: Opt[]
+  tutorsByClass?: Record<string, string[]>
   busy: boolean
-  onSubmit: (body: Record<string, unknown>) => void
+  onSubmit: (body: Record<string, unknown>) => Promise<boolean>
 }) {
   const viewerTz = useViewerTimeZone()
   const [classId, setClassId] = useState(classes[0]?.id ?? '')
@@ -25,13 +27,19 @@ export function SlotForm({
   const [start, setStart] = useState('09:00')
   const [end, setEnd] = useState('10:00')
   const [room, setRoom] = useState('')
+  const classTutors = useMemo(() => {
+    const allowed = tutorsByClass?.[classId]
+    if (!allowed || allowed.length === 0) return tutors
+    const set = new Set(allowed)
+    return tutors.filter((t) => set.has(t.id))
+  }, [classId, tutors, tutorsByClass])
 
   return (
     <form
       className="grid gap-2 sm:grid-cols-2"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault()
-        onSubmit({
+        const ok = await onSubmit({
           class_id: classId,
           subject,
           day_of_week: day,
@@ -43,9 +51,21 @@ export function SlotForm({
           // viewer sees it converted to theirs. No conversion on save.
           timezone: viewerTz,
         })
+        if (ok) {
+          setSubject('')
+          setTutorId('')
+          setRoom('')
+        }
       }}
     >
-      <ClassSelect classes={classes} value={classId} onChange={setClassId} />
+      <ClassSelect
+        classes={classes}
+        value={classId}
+        onChange={(nextClassId) => {
+          setClassId(nextClassId)
+          setTutorId('')
+        }}
+      />
       <label className="text-sm">
         Subject
         <Input
@@ -56,7 +76,7 @@ export function SlotForm({
           onChange={(event) => setSubject(event.target.value)}
         />
       </label>
-      <TutorSelect tutors={tutors} value={tutorId} onChange={setTutorId} />
+      <TutorSelect tutors={classTutors} value={tutorId} onChange={setTutorId} />
       <label className="text-sm">
         Day
         <Select className="mt-1" value={day} onChange={(event) => setDay(Number(event.target.value))}>

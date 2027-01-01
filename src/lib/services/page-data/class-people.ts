@@ -38,7 +38,8 @@ export async function loadClassPeopleViewData(
   courseId: string,
   enrolSearch?: string,
 ): Promise<ClassPeopleViewData> {
-  const [{ isAdmin }, canManage] = await Promise.all([loadPersonaFlags(me.id), canManageClass(me, courseId)])
+  const [flags, canManage] = await Promise.all([loadPersonaFlags(me.id), canManageClass(me, courseId)])
+  const isAdmin = flags.isAdmin || Boolean(flags.isClassAdmin)
   const canWrite = canManage ? await canWriteClass(me, courseId) : false
   const { tutors, students } = await getClassMembers(courseId)
   const trimmedSearch = enrolSearch?.trim() ?? ''

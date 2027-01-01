@@ -1,4 +1,5 @@
 import { requireCapability } from '@/lib/auth/require-role'
+import { loadPersonaFlags } from '@/lib/permission/personas'
 import { DOCUMENT_CATEGORIES, documentCategoryLabel } from '@/lib/documents/categories'
 import {
   documentSearchUrl,
@@ -27,9 +28,11 @@ import { LocalTime } from '../LocalTime'
  */
 export default async function DocumentsPage(props: { searchParams: Promise<DocumentSearchParams> }) {
   const searchParams = await props.searchParams
-  await requireCapability('viewClasses')
-  const { filters, hasActiveFilters, results, groups, total, totalPages } =
-    await loadDocumentSearchPageData(searchParams)
+  const me = await requireCapability('viewClasses')
+  const [{ isStudent }, { filters, hasActiveFilters, results, groups, total, totalPages }] = await Promise.all([
+    loadPersonaFlags(me.id),
+    loadDocumentSearchPageData(searchParams),
+  ])
 
   return (
     <main className="mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
@@ -53,11 +56,13 @@ export default async function DocumentsPage(props: { searchParams: Promise<Docum
             </option>
           ))}
         </SelectFilterField>
-        <SelectFilterField label="Visibility" name="vis" defaultValue={filters.visibility}>
-          <option value="">All visibility</option>
-          <option value="class">Whole class</option>
-          <option value="staff">Staff only</option>
-        </SelectFilterField>
+        {!isStudent && (
+          <SelectFilterField label="Visibility" name="vis" defaultValue={filters.visibility}>
+            <option value="">All visibility</option>
+            <option value="class">Whole class</option>
+            <option value="staff">Staff only</option>
+          </SelectFilterField>
+        )}
         <SearchFilterField
           label="Subject"
           name="subj"

@@ -12,6 +12,7 @@ export function EventRow({
   ev,
   classes,
   isAdmin,
+  allowGlobal = isAdmin,
   busy,
   classLabel,
   onSave,
@@ -20,9 +21,10 @@ export function EventRow({
   ev: Ev
   classes: Opt[]
   isAdmin: boolean
+  allowGlobal?: boolean
   busy: boolean
   classLabel: (id: string | null) => string
-  onSave: (patch: Record<string, unknown>) => void
+  onSave: (patch: Record<string, unknown>) => Promise<boolean>
   onDelete: () => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -60,36 +62,38 @@ export function EventRow({
           {' - '}
           {classLabel(ev.class_id)}
         </span>
-        <div className="relative shrink-0 inline-block text-left">
-          <EscapableDetails
-            className="relative inline-block text-left text-xs"
-            summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-600 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
-            summaryAriaLabel={`Actions for event: ${ev.title}`}
-            summary={
-              <span className="flex h-7 w-7 items-center justify-center">
-                <MoreVertical className="h-4 w-4" aria-hidden="true" />
-              </span>
-            }
-          >
-            <div className="absolute right-0 z-30 mt-1 w-36 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-              <button
-                type="button"
-                onClick={startEditing}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={onDelete}
-                disabled={busy}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-danger-ink hover:bg-danger-surface"
-              >
-                Delete
-              </button>
-            </div>
-          </EscapableDetails>
-        </div>
+        {(ev.class_id !== null || allowGlobal) && (
+          <div className="relative shrink-0 inline-block text-left">
+            <EscapableDetails
+              className="relative inline-block text-left text-xs"
+              summaryClassName="btn btn-sm btn-ghost cursor-pointer p-1.5 text-slate-600 hover:text-slate-800 list-none rounded-lg hover:bg-slate-100"
+              summaryAriaLabel={`Actions for event: ${ev.title}`}
+              summary={
+                <span className="flex h-7 w-7 items-center justify-center">
+                  <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                </span>
+              }
+            >
+              <div className="absolute right-0 z-30 mt-1 w-36 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  disabled={busy}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-danger-ink hover:bg-danger-surface"
+                >
+                  Delete
+                </button>
+              </div>
+            </EscapableDetails>
+          </div>
+        )}
       </li>
     )
   }
@@ -104,7 +108,7 @@ export function EventRow({
         Date
         <Input type="date" className="mt-1" value={date} onChange={(event) => setDate(event.target.value)} />
       </label>
-      <ClassSelect classes={classes} value={classId} onChange={setClassId} allowGlobal={isAdmin} />
+      <ClassSelect classes={classes} value={classId} onChange={setClassId} allowGlobal={allowGlobal} />
       <label className="text-sm">
         Kind
         <Select className="mt-1" value={kind} onChange={(event) => setKind(event.target.value)}>
@@ -127,8 +131,8 @@ export function EventRow({
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
-            onSave({
+          onClick={async () => {
+            const ok = await onSave({
               title,
               event_date: date,
               kind,
@@ -136,7 +140,7 @@ export function EventRow({
               start_time: start || null,
               end_time: end || null,
             })
-            setEditing(false)
+            if (ok) setEditing(false)
           }}
           className="btn btn-ghost"
         >

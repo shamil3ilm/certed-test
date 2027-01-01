@@ -2,6 +2,7 @@ import type { Profile } from '@/lib/auth/profile'
 import { clampPage, parsePageParam, totalPages } from '@/lib/pagination'
 import { canManageClass, canWriteClass } from '@/lib/permission'
 import { loadPersonaFlags } from '@/lib/permission/personas'
+import { getActorContext } from '@/lib/session/actor-context'
 import { listAnnouncementsForClassPage, type Announcement } from '@/lib/services/announcements'
 import { listCommentsForEntities, type Comment } from '@/lib/services/comments'
 import { listAttachmentsForOwners } from '@/lib/services/attachments/read'
@@ -55,10 +56,17 @@ export async function loadClassStreamViewData(
   course: { id: string; name: string; status: 'active' | 'archived' },
   searchParams?: ClassStreamSearchParams,
 ): Promise<ClassStreamViewData> {
+  let hasManageContent = true
+  try {
+    const actor = await getActorContext()
+    if (actor.profile?.id === me.id) hasManageContent = actor.capabilities.allowed.has('manageClassContent')
+  } catch {
+    // Non-request context (e.g. unit tests)
+  }
   const [{ isAdmin }, canManage] = await Promise.all([loadPersonaFlags(me.id), canManageClass(me, course.id)])
   const canWrite = canManage ? await canWriteClass(me, course.id) : false
   const isArchived = course.status === 'archived'
-  const canManageContent = canWrite && !isArchived
+  const canManageContent = canWrite && !isArchived && hasManageContent
   const streamPage = parsePageParam(searchParams?.streamPage)
   const streamQ = searchParams?.streamQ?.trim() || undefined
 

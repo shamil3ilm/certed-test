@@ -92,7 +92,7 @@ export default async function ClassHoursReportPage(props: { searchParams: Promis
             title="Tutors & mentors"
             note="Working hours are regular teaching plus exam monitoring; an exam counts for whoever monitored it. Demo classes are shown beside it and are never working time. Expand any row or click Breakdown to view subject-by-subject and student-by-student details."
           />
-          <WorkedHoursTable people={people} month={month} canLinkStudent={true} showTotal={true} />
+          <WorkedHoursTable people={people} month={month} canLinkStudent={canOpenSessions} showTotal={true} />
 
           <SectionHeading
             id="students"
@@ -111,7 +111,7 @@ export default async function ClassHoursReportPage(props: { searchParams: Promis
               rows={students}
               month={month}
               canLinkTutor={true}
-              canLinkStudent={true}
+              canLinkStudent={canOpenSessions}
               showTotal={true}
             />
           )}

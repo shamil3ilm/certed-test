@@ -72,24 +72,52 @@ export function MentorDashboardContent({
             showCharts={!isCombined}
           />
         </>
+      ) : canViewClasses || canViewGrading ? (
+        (() => {
+          const { sharedDataPromise } = createDashboardClassDataPromises(me)
+          return (
+            <>
+              <DashboardWidgetGrid>
+                {canViewClasses && (
+                  <Suspense fallback={<WidgetSkeleton />}>
+                    <ClassUpcomingClasses me={me} now={now} sharedDataPromise={sharedDataPromise} />
+                  </Suspense>
+                )}
+                {canViewClasses && (
+                  <Suspense fallback={<WidgetSkeleton />}>
+                    <UpcomingExamsWidget />
+                  </Suspense>
+                )}
+                {canViewClasses && (
+                  <Suspense fallback={<WidgetSkeleton />}>
+                    <TutorPendingAttendance me={me} sharedDataPromise={sharedDataPromise} />
+                  </Suspense>
+                )}
+                {canViewGrading && (
+                  <Suspense fallback={<WidgetSkeleton />}>
+                    <TutorSubmissionsToReview me={me} sharedDataPromise={sharedDataPromise} />
+                  </Suspense>
+                )}
+                {canViewClasses && (
+                  <Suspense fallback={<WidgetSkeleton />}>
+                    <TutorRecentUploads me={me} sharedDataPromise={sharedDataPromise} />
+                  </Suspense>
+                )}
+              </DashboardWidgetGrid>
+              <DashboardSection>
+                <Suspense fallback={<WidgetSkeleton />}>
+                  <RemindersWidget me={me} now={now} />
+                </Suspense>
+              </DashboardSection>
+            </>
+          )
+        })()
       ) : (
-        <>
-          {canViewClasses && (
-            <DashboardWidgetGrid>
-              <Suspense fallback={<WidgetSkeleton />}>
-                <ClassUpcomingClasses me={me} now={now} />
-              </Suspense>
-              <Suspense fallback={<WidgetSkeleton />}>
-                <RecentUploadsWidget me={me} />
-              </Suspense>
-            </DashboardWidgetGrid>
-          )}
-          <DashboardSection>
-            <Suspense fallback={<WidgetSkeleton />}>
-              <RemindersWidget me={me} now={now} />
-            </Suspense>
-          </DashboardSection>
-        </>
+        <DashboardSection>
+          <Suspense fallback={<WidgetSkeleton />}>
+            <RemindersWidget me={me} now={now} />
+          </Suspense>
+        </DashboardSection>
       )}
     </>
   )

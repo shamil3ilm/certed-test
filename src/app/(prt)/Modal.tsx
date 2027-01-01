@@ -1,5 +1,5 @@
 'use client'
-import { useRef, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useFocusTrap } from '@/lib/ui/use-focus-trap'
 
@@ -23,6 +23,7 @@ export function Modal({
   size?: 'sm' | 'md' | 'lg'
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
   useFocusTrap(panelRef, { active: open, onEscape: onClose })
   if (!open) return null
   const maxW = size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-2xl' : 'max-w-md'
@@ -33,12 +34,15 @@ export function Modal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title !== undefined ? titleId : undefined}
         className={`max-h-[calc(100dvh-2rem)] w-full ${maxW} overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl focus:outline-none`}
         onClick={(e) => e.stopPropagation()}
       >
         {title !== undefined && (
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+            <h2 id={titleId} className="text-base font-semibold text-slate-900">
+              {title}
+            </h2>
             <button
               type="button"
               onClick={onClose}

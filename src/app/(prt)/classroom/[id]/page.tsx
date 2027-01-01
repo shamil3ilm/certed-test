@@ -229,7 +229,7 @@ export default async function ClassStreamPage(props: {
         />
       </section>
 
-      {data.canWrite && (
+      {data.canManageContent && (
         <ArchivedList
           count={data.archivedAnnouncements.length + meet.archivedMeetLinks.length}
           singularLabel="archived item"
@@ -247,17 +247,19 @@ export default async function ClassStreamPage(props: {
                 </form>
               ),
             })),
-            ...meet.archivedMeetLinks.map((m) => ({
-              key: m.id,
-              label: `${m.title} (meeting)`,
-              action: (
-                <form action={restoreMeetLinkAction.bind(null, m.id, course.id)}>
-                  <SubmitButton className="btn-sm btn-success" pendingLabel="...">
-                    Restore
-                  </SubmitButton>
-                </form>
-              ),
-            })),
+            ...(meet.canManageContent
+              ? meet.archivedMeetLinks.map((m) => ({
+                  key: m.id,
+                  label: `${m.title} (meeting)`,
+                  action: (
+                    <form action={restoreMeetLinkAction.bind(null, m.id, course.id)}>
+                      <SubmitButton className="btn-sm btn-success" pendingLabel="...">
+                        Restore
+                      </SubmitButton>
+                    </form>
+                  ),
+                }))
+              : []),
           ]}
         />
       )}

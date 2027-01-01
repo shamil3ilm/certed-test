@@ -8,20 +8,30 @@ vi.mock('@/lib/data/subjects', () => ({ selectActiveSubjects: vi.fn() }))
 vi.mock('@/lib/data/class-membership', () => ({
   selectActiveClassIdsForStudent: vi.fn(),
   selectActiveStudentIdsByClassIds: vi.fn(),
+  selectActiveTutorRefsByClassIds: vi.fn(async () => []),
 }))
+vi.mock('@/lib/data/personas', () => ({ selectScopedMenteeIds: vi.fn(async () => []) }))
 vi.mock('@/lib/data/profiles-directory', () => ({ selectProfilePage: vi.fn() }))
 vi.mock('@/lib/permission/class', () => ({
   mentoringScopeClassIds: vi.fn(),
   isMentoringOversight: vi.fn(),
 }))
-vi.mock('@/lib/services/users', () => ({ listActiveByRole: vi.fn() }))
+vi.mock('@/lib/services/users', () => ({
+  listActiveByRole: vi.fn(),
+  getProfileNamesByIds: vi.fn(async () => new Map()),
+}))
 
 import { listMenteeSessionTimings, listSessionTimingsByStudents } from '@/lib/services/mentor-session-timings'
 import { selectActiveSubjects } from '@/lib/data/subjects'
-import { selectActiveClassIdsForStudent, selectActiveStudentIdsByClassIds } from '@/lib/data/class-membership'
+import {
+  selectActiveClassIdsForStudent,
+  selectActiveStudentIdsByClassIds,
+  selectActiveTutorRefsByClassIds,
+} from '@/lib/data/class-membership'
+import { selectScopedMenteeIds } from '@/lib/data/personas'
 import { selectProfilePage } from '@/lib/data/profiles-directory'
 import { mentoringScopeClassIds, isMentoringOversight } from '@/lib/permission/class'
-import { listActiveByRole } from '@/lib/services/users'
+import { listActiveByRole, getProfileNamesByIds } from '@/lib/services/users'
 import { loadSessionTimingsPageData, sessionTimingsUrl } from '@/lib/services/page-data/session-timings'
 
 /**
@@ -53,6 +63,9 @@ beforeEach(() => {
   vi.mocked(listSessionTimingsByStudents).mockResolvedValue([])
   vi.mocked(selectActiveSubjects).mockResolvedValue([{ id: UUID_A, name: 'Algebra' }] as never)
   vi.mocked(listActiveByRole).mockResolvedValue([] as never)
+  vi.mocked(selectActiveTutorRefsByClassIds).mockResolvedValue([])
+  vi.mocked(selectScopedMenteeIds).mockResolvedValue([])
+  vi.mocked(getProfileNamesByIds).mockResolvedValue(new Map())
   vi.mocked(selectActiveClassIdsForStudent).mockResolvedValue(['c1'])
   vi.mocked(selectActiveStudentIdsByClassIds).mockResolvedValue(['s1'])
   vi.mocked(mentoringScopeClassIds).mockResolvedValue(['c1'])
@@ -160,12 +173,23 @@ describe('session-timings: grouped view (the default)', () => {
     expect(selectActiveStudentIdsByClassIds).not.toHaveBeenCalled()
   })
 
-  it("a MENTOR pages only their own mentees' students", async () => {
+  it("a MENTOR pages only their own mentees' students and filter options omit unrelated academy rosters", async () => {
     vi.mocked(isMentoringOversight).mockResolvedValue(false)
     vi.mocked(selectActiveStudentIdsByClassIds).mockResolvedValue(['s7', 's7', 's8'])
-    await loadSessionTimingsPageData(ACTOR, {})
+    vi.mocked(selectScopedMenteeIds).mockResolvedValue(['s7'])
+    vi.mocked(selectActiveTutorRefsByClassIds).mockResolvedValue([{ class_id: 'c1', tutor_id: 't1' }])
+    vi.mocked(getProfileNamesByIds).mockResolvedValue(
+      new Map([
+        ['s7', 'Sara Mentee'],
+        ['t1', 'Tarun Tutor'],
+      ]),
+    )
+    const data = await loadSessionTimingsPageData(ACTOR, {})
     // De-duplicated: a student in two of the mentor's classes is one roster entry.
     expect(vi.mocked(selectProfilePage).mock.calls[0][1].ids).toEqual(['s7', 's8'])
+    expect(listActiveByRole).not.toHaveBeenCalled()
+    expect(data.options.students).toEqual([{ id: 's7', name: 'Sara Mentee' }])
+    expect(data.options.tutors).toEqual([{ id: 't1', name: 'Tarun Tutor' }])
   })
 
   it('folds a roster page past the end back onto the last real page', async () => {

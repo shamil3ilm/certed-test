@@ -26,6 +26,7 @@ export function ClassCreateForm({
   classes,
   tutors,
   isAdmin,
+  allowGlobal = isAdmin,
   onSuccess,
   onError,
 }: {
@@ -33,6 +34,7 @@ export function ClassCreateForm({
   classes: Opt[]
   tutors: Opt[]
   isAdmin: boolean
+  allowGlobal?: boolean
   onSuccess: (message: string) => void
   onError: (message: string) => void
 }) {
@@ -41,7 +43,7 @@ export function ClassCreateForm({
   const [recurring, setRecurring] = useState(false)
   const [sessionDate, setSessionDate] = useState(() => (date < todayYmd ? todayYmd : date))
   const [sessionType, setSessionType] = useState<SessionKind>('regular')
-  const [classId, setClassId] = useState(isAdmin ? '' : (classes[0]?.id ?? ''))
+  const [classId, setClassId] = useState(allowGlobal ? '' : (classes[0]?.id ?? ''))
   const [subject, setSubject] = useState('')
   const [tutorId, setTutorId] = useState('')
   const [day, setDay] = useState(dayOfWeekFromCalendarDate(date))
@@ -144,8 +146,8 @@ export function ClassCreateForm({
       <label className="text-sm">
         {classLabel}
         <Select value={classId} onChange={(event) => setClassId(event.target.value)} className="mt-1">
-          {isAdmin && !recurring && <option value="">{ACADEMY_WIDE_LABEL}</option>}
-          {!isAdmin && classes.length === 0 && <option value="">No classes</option>}
+          {allowGlobal && !recurring && <option value="">{ACADEMY_WIDE_LABEL}</option>}
+          {!allowGlobal && classes.length === 0 && <option value="">No classes</option>}
           {classes.map((course) => (
             <option key={course.id} value={course.id}>
               {course.name}

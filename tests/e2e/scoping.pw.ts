@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { SEED, loginAs as loginFresh } from './support'
+import { SEED, loginAs as loginFresh, openTimesAndNotes } from './support'
 
 // Access-control and scoping boundaries per persona: page redirects/404s, API
 // role gates, and API class-scope gates (admin-any / tutor-own / global=admin).
@@ -58,13 +58,10 @@ test('page -- tutor is blocked from admin areas', async ({ page }) => {
   await assertAdminBlocked(page, 'tutor@mock.test')
 })
 
-test('page -- a mentor can open a class their mentee is enrolled in (scoped oversight read)', async ({ page }) => {
-  // A mentor is read-only oversight (b9293ed): it keeps viewClasses + scoped
-  // access to its mentees' classes, so the class page loads (no redirect). The
-  // write side is denied at the capability gate - see the 403 API test below.
+test('page -- a mentor can open a class their mentee is enrolled in (mentee-class full access)', async ({ page }) => {
   await loginAs(page, 'mentor@mock.test')
   await page.goto(`/classroom/${SEED.math}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
-  await expect(page, 'mentor has scoped class READ access -> no dashboard redirect').not.toHaveURL(/\/dashboard/)
+  await expect(page, 'mentor has scoped class access -> no dashboard redirect').not.toHaveURL(/\/dashboard/)
 })
 
 test('page -- a mentor can open their mentees list (viewMentees success path)', async ({ page }) => {
@@ -81,14 +78,35 @@ test('api -- a student cannot create a calendar event', async ({ page }) => {
   expect(r.status).toBe(403)
 })
 
-test('api -- a mentor CAN create an event for a mentee class, but not a global one', async ({ page }) => {
+test('api -- a mentor CAN author content and create/delete calendar events for a mentee class, but not unmentored/global', async ({
+  page,
+}) => {
   await loginAs(page, 'mentor@mock.test')
-  // 0082 + manageCalendar: a mentor may coordinate mentoring by creating calendar events
-  // for a class their mentee is enrolled in (canWriteCalendar mirrors the teaches_class
-  // RLS scope). A global (null-class) event stays admin-only, and CONTENT (announcements/
-  // resources/assignments) stays tutor-only - the mentor is not a teaching persona.
-  const mentee = await apiCall(page, 'POST', '/api/events', evt(SEED.math))
-  expect(mentee.status, 'event for the mentee class').toBe(201)
+  // 0129: a mentor holds full tutor-equivalent write powers in their mentees' classes,
+  // including classwork content and calendar event deletes, while staying blocked on global
+  // or unmentored classes.
+  const menteeEvent = await apiCall(page, 'POST', '/api/events', evt(SEED.math, 'Mentor event'))
+  expect(menteeEvent.status, 'event for the mentee class').toBe(201)
+  const eventId = (menteeEvent.data as { id: string }).id
+  const deletedEvent = await apiCall(page, 'DELETE', `/api/events/${eventId}`)
+  expect(deletedEvent.status, 'mentor can delete event in mentee class').toBe(200)
+
+  const menteeHw = await apiCall(page, 'POST', '/api/assignments', {
+    class_id: SEED.math,
+    title: 'Mentor homework',
+    type: 'homework',
+    due_date: '2026-09-01T10:00:00.000Z',
+  })
+  expect(menteeHw.status, 'assignment for the mentee class').toBe(200)
+
+  const nonMenteeHw = await apiCall(page, 'POST', '/api/assignments', {
+    class_id: 'c0000000-0000-4000-8000-000000000099',
+    title: 'Unauthorized homework',
+    type: 'homework',
+    due_date: '2026-09-01T10:00:00.000Z',
+  })
+  expect(nonMenteeHw.status, 'unmentored class assignment is blocked').toBe(403)
+
   const global = await apiCall(page, 'POST', '/api/events', evt(null))
   expect(global.status, 'global event is admin-only').toBe(403)
 })
@@ -122,4 +140,69 @@ test('api -- a global event is editable by admin only (tutor/student get 403)', 
   await loginAs(page, 'admin@mock.test')
   expect((await apiCall(page, 'PATCH', `/api/events/${id}`, { title: 'Founders Day' })).status, 'admin PATCH').toBe(200)
   expect((await apiCall(page, 'DELETE', `/api/events/${id}`)).status, 'admin DELETE').toBe(200)
+})
+
+test('e2e -- mentor holds full tutor-equivalent UI & superseding controls on mentee class', async ({ page }) => {
+  await loginAs(page, 'mentor@mock.test')
+
+  // Stream composer (announcements/meets) is available for the mentee class.
+  await page.goto(`/classroom/${SEED.math}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await expect(page.locator('form:has-text("Post to the class")')).toBeVisible()
+
+  // Classwork: mentor can upload a document, create classwork, and edit/delete ANY document in mentee class.
+  await page.goto(`/classroom/${SEED.math}/classwork`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await expect(page.locator('form:has-text("Upload a document")')).toBeVisible()
+  await expect(page.locator('form:has-text("Create homework")')).toBeVisible()
+
+  // Grading: mentor can open the class grading tab & individual assignment grading page.
+  await page.goto(`/assignments/${SEED.asgMath}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await expect(page.getByRole('button', { name: 'Save mark' }).first()).toBeVisible()
+
+  // Attendance: mentor sees Private note and exam monitor selection.
+  await page.goto(`/classroom/${SEED.math}/attendance`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await openTimesAndNotes(page, 0)
+  await expect(page.getByLabel(/Private note/i).first()).toBeVisible()
+})
+
+test('e2e -- dual tutor+mentor keeps class-relative isolation across mentored vs unrelated classes', async ({
+  page,
+}) => {
+  // Tessa (tutormentor@mock.test) mentors Sam in Math, does not mentor Sara or teach Science.
+  await loginAs(page, 'tutormentor@mock.test')
+
+  await page.goto(`/classroom/${SEED.math}/attendance`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await openTimesAndNotes(page, 0)
+  await expect(page.getByLabel(/Private note/i).first()).toBeVisible()
+
+  const deniedAssign = await apiCall(page, 'POST', '/api/assignments', {
+    class_id: SEED.science,
+    title: 'Cross-class unauthorized',
+    type: 'homework',
+    due_date: '2026-09-01T10:00:00.000Z',
+  })
+  expect(deniedAssign.status).toBe(403)
+
+  const deniedEvent = await apiCall(page, 'POST', '/api/events', evt(SEED.science, 'Cross-class event'))
+  expect(deniedEvent.status).toBe(403)
+})
+
+test('e2e -- sub_admin sees Class settings on People and cannot pick Academy-wide in Calendar; /messages?new=1 opens New chat', async ({
+  page,
+}) => {
+  await loginAs(page, 'subadmin@mock.test')
+
+  await page.goto(`/classroom/${SEED.math}/people`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await expect(page.getByRole('button', { name: 'Rename' })).toBeVisible()
+
+  await page.goto('/calendar', { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await expect(page.locator('[data-tz]')).toBeVisible()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Event / holiday' }).click()
+  await expect(dialog.locator('option', { hasText: 'Academy-wide' })).toHaveCount(0)
+
+  await loginAs(page, 'admin@mock.test')
+  await page.goto(`/messages?new=1&to=${SEED.tutor}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+  await expect(page.getByRole('dialog', { name: 'New chat' })).toBeVisible()
 })

@@ -12,10 +12,15 @@ import {
   type StudentSessionGroup,
 } from '@/lib/services/mentor-session-timings'
 import { selectActiveSubjects } from '@/lib/data/subjects'
-import { selectActiveClassIdsForStudent, selectActiveStudentIdsByClassIds } from '@/lib/data/class-membership'
+import {
+  selectActiveClassIdsForStudent,
+  selectActiveStudentIdsByClassIds,
+  selectActiveTutorRefsByClassIds,
+} from '@/lib/data/class-membership'
+import { selectScopedMenteeIds } from '@/lib/data/personas'
 import { selectProfilePage } from '@/lib/data/profiles-directory'
 import { mentoringScopeClassIds, isMentoringOversight } from '@/lib/permission/class'
-import { listActiveByRole } from '@/lib/services/users'
+import { getProfileNamesByIds, listActiveByRole } from '@/lib/services/users'
 
 /**
  * Page data for the session-timing list: parse the filters, page, and gather the
@@ -182,12 +187,33 @@ export async function loadSessionTimingsPageData(
           filters: studentClassIds ? { ...query, studentClassIds } : query,
         })
 
-  const [subjects, tutors, students, scopedIds] = await Promise.all([
-    selectActiveSubjects(),
-    listActiveByRole('tutor'),
-    listActiveByRole('student'),
-    filters.student ? Promise.resolve(null) : rosterStudentIds(actor),
-  ])
+  const oversight = await isMentoringOversight(actor.id)
+  const scopedIds = filters.student ? null : await rosterStudentIds(actor)
+  let tutors: { id: string; name: string }[] = []
+  let students: { id: string; name: string }[] = []
+  let subjects: Awaited<ReturnType<typeof selectActiveSubjects>> = []
+
+  if (oversight) {
+    ;[subjects, tutors, students] = await Promise.all([
+      selectActiveSubjects(),
+      listActiveByRole('tutor'),
+      listActiveByRole('student'),
+    ])
+  } else {
+    const [subjectsList, menteeIds, classIds] = await Promise.all([
+      selectActiveSubjects(),
+      selectScopedMenteeIds(actor.id),
+      mentoringScopeClassIds(actor),
+    ])
+    subjects = subjectsList
+    const tutorRefs = await selectActiveTutorRefsByClassIds(classIds)
+    const tutorIds = [...new Set(tutorRefs.map((r) => r.tutor_id))]
+    const names = await getProfileNamesByIds([...new Set([...menteeIds, ...tutorIds])])
+    students = menteeIds
+      .map((id) => ({ id, name: names.get(id) ?? 'Student' }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+    tutors = tutorIds.map((id) => ({ id, name: names.get(id) ?? 'Tutor' })).sort((a, b) => a.name.localeCompare(b.name))
+  }
   const options = {
     students,
     subjects: subjects.map((sub) => ({ id: sub.id, name: sub.name })),

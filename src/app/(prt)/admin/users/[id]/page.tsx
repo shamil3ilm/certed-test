@@ -70,7 +70,7 @@ export default async function UserDetailPage(props: {
 
       {isStudent && canManageClasses && <StudentSubjects studentId={id} />}
       {isStudent && <StudentGuardians studentId={id} actor={me} />}
-      {isTeacher && <TutorRoster tutorId={id} />}
+      {isTeacher && <TutorRoster tutorId={id} canManageClasses={canManageClasses} />}
     </main>
   )
 }
@@ -99,7 +99,7 @@ async function StudentSubjects({ studentId }: { studentId: string }) {
   )
 }
 
-async function TutorRoster({ tutorId }: { tutorId: string }) {
+async function TutorRoster({ tutorId, canManageClasses }: { tutorId: string; canManageClasses: boolean }) {
   const roster = await loadTutorRoster(tutorId)
   return (
     <Card className="p-4">
@@ -110,9 +110,11 @@ async function TutorRoster({ tutorId }: { tutorId: string }) {
             Assigned from each student&apos;s page. To change these, open the student and edit their subjects.
           </p>
         </div>
-        <Link href={`/admin/teaching-hours/person/${tutorId}`} className="btn btn-sm btn-soft">
-          View hours worked
-        </Link>
+        {canManageClasses && (
+          <Link href={`/admin/teaching-hours/person/${tutorId}`} className="btn btn-sm btn-soft">
+            View hours worked
+          </Link>
+        )}
       </div>
       {roster.length === 0 ? (
         <EmptyState className="mt-3">Not assigned to any student yet.</EmptyState>

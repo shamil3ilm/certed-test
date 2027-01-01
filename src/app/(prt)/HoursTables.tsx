@@ -281,7 +281,7 @@ export function StudentHoursView({ hours, canLinkTutor = false }: { hours: Stude
           </tfoot>
         </table>
       </Block>
-      {hours.total.exam > 0 && (
+      {hours.total.exam > 0 && hours.examMonitors.length > 0 && (
         <Block
           title="Exams monitored by"
           note="Who sat with the student for each exam - the tutor unless someone else was recorded."

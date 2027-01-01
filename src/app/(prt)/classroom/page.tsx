@@ -77,9 +77,13 @@ export default async function ClassroomPage(props: { searchParams?: Promise<Clas
     ? 'All classes across the academy.'
     : isStudent
       ? 'The classes you are enrolled in.'
-      : isTeacher
-        ? 'Your students and the classes you teach them.'
-        : 'The classes available to you.'
+      : isTeacher && flags.hasMentorAuthority
+        ? 'Your mentored and taught classes.'
+        : isTeacher
+          ? 'Your students and the classes you teach them.'
+          : flags.hasMentorAuthority
+            ? 'The classes your mentees attend.'
+            : 'The classes available to you.'
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
@@ -179,7 +183,7 @@ export default async function ClassroomPage(props: { searchParams?: Promise<Clas
                     key={c.id}
                     c={c}
                     viewerIsStudent={false}
-                    viewerIsTutor={isTeacher}
+                    viewerId={me.id}
                     tags={tagsByClass.get(c.id) ?? []}
                   />
                 ))}
@@ -199,7 +203,7 @@ export default async function ClassroomPage(props: { searchParams?: Promise<Clas
                   key={c.id}
                   c={c}
                   viewerIsStudent={false}
-                  viewerIsTutor={isTeacher}
+                  viewerId={me.id}
                   grouped
                   subjectName={subjectByClass.get(c.id)}
                   tags={tagsByClass.get(c.id) ?? []}

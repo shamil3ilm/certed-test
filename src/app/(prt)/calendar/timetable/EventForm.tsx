@@ -16,7 +16,7 @@ export function EventForm({
   slots: Slot[]
   isAdmin: boolean
   busy: boolean
-  onSubmit: (body: Record<string, unknown>) => void
+  onSubmit: (body: Record<string, unknown>) => Promise<boolean>
 }) {
   const [title, setTitle] = useState('')
   const [date, setDate] = useState('')
@@ -32,15 +32,20 @@ export function EventForm({
   return (
     <form
       className="grid gap-2 sm:grid-cols-2"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault()
-        onSubmit({
+        const ok = await onSubmit({
           title,
           event_date: date,
           kind,
           class_id: classId || null,
           slot_id: affectsSlot && slotId ? slotId : null,
         })
+        if (ok) {
+          setTitle('')
+          setDate('')
+          setSlotId('')
+        }
       }}
     >
       <label className="text-sm">

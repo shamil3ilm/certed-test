@@ -170,14 +170,9 @@ export default async function AttendancePage(props: {
     actual_start: starts.length ? starts.reduce((a, b) => (a < b ? a : b)) : null,
     actual_end: ends.length ? ends.reduce((a, b) => (a > b ? a : b)) : null,
   }
-  // Everyone reaching this manager view holds manageAttendance, so all may mark and edit
-  // the session TIMES + SUMMARY (mentors included). The staff-PRIVATE note and the
-  // destructive "clear session" need manageClassContent (tutor / admin). Strip the note
-  // VALUE from a non-content actor's payload so it never reaches their browser, and hide
-  // the field + the clear control below.
-  // Resolved from the one definition the WRITE also uses (permission/staff-note.ts), so the
-  // field this form hides is exactly the field the service will refuse to write.
-  const canManageContent = await canEditStaffNote()
+  // Staff-private notes and "Clear marks" require manageClassContent + class write
+  // authority (tutors, mentors of an enrolled mentee, and admins/sub-admins).
+  const canManageContent = await canEditStaffNote(me, course.id)
   const rosterBySession = new Map(data.sessionRosters.map((r) => [r.session.id, r.roster]))
   const sessionsForForm = canManageContent
     ? daySessions

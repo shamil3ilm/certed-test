@@ -46,7 +46,7 @@ export function useTimetableData() {
   }, [reload])
 
   const run = useCallback(
-    async (fn: () => Promise<unknown>) => {
+    async (fn: () => Promise<unknown>): Promise<boolean> => {
       setBusy(true)
       setError(null)
 
@@ -55,10 +55,12 @@ export function useTimetableData() {
         await reload()
         router.refresh()
         toast('Saved', 'success')
+        return true
       } catch (runError) {
         const message = runError instanceof Error ? runError.message : 'Request failed'
         setError(message)
         toast(message, 'error')
+        return false
       } finally {
         setBusy(false)
       }

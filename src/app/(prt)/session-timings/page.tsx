@@ -42,6 +42,7 @@ export default async function SessionTimingsPage(props: { searchParams: Promise<
   // Same split the list itself makes: a mentor is scoped to their mentees, an oversight
   // actor (admin or sub-admin) sees every class. The copy has to follow, or the page tells
   // an admin these are "your mentees'" sessions while showing them the whole academy.
+  const canEditTimings = actor.capabilities.allowed.has('viewMentees')
   const { hasMentorAuthority } = await loadPersonaFlags(me.id)
   const isOversight = !hasMentorAuthority
   // A manageClasses holder reaches this page as the Sessions tab of Class hours, whose Monthly
@@ -144,7 +145,7 @@ export default async function SessionTimingsPage(props: { searchParams: Promise<
             ))
           ) : (
             <div className={cx(CARD, 'overflow-x-auto')}>
-              <SessionRows rows={items} showStudent />
+              <SessionRows rows={items} showStudent canEditTimings={canEditTimings} />
             </div>
           )}
         </div>
@@ -173,7 +174,15 @@ export default async function SessionTimingsPage(props: { searchParams: Promise<
  * order and the empty-value styling stay identical, so a reader who drills from a group
  * into one student's full history is looking at the same table.
  */
-function SessionRows({ rows, showStudent = false }: { rows: readonly SessionTimingRow[]; showStudent?: boolean }) {
+function SessionRows({
+  rows,
+  showStudent = false,
+  canEditTimings = true,
+}: {
+  rows: readonly SessionTimingRow[]
+  showStudent?: boolean
+  canEditTimings?: boolean
+}) {
   return (
     <table className="data-table w-full text-sm">
       <thead>
@@ -263,9 +272,7 @@ function SessionRows({ rows, showStudent = false }: { rows: readonly SessionTimi
                 <span className="text-slate-600">-</span>
               )}
             </td>
-            <td className="p-2 text-right">
-              <SessionRowActions row={row} />
-            </td>
+            <td className="p-2 text-right">{canEditTimings ? <SessionRowActions row={row} /> : null}</td>
           </tr>
         ))}
       </tbody>

@@ -5,9 +5,16 @@ vi.mock('@/lib/services/classes', () => ({
   listClassesByIds: vi.fn(),
   myClassScope: vi.fn(),
 }))
-vi.mock('@/lib/data/class-membership', () => ({ selectActiveClassIdsForTutor: vi.fn() }))
+vi.mock('@/lib/data/class-membership', () => ({
+  selectActiveClassIdsForTutor: vi.fn(),
+  selectActiveTutorRefsByClassIds: vi.fn(),
+}))
+vi.mock('@/lib/permission/class', () => ({ mentorAuthorityClassIds: vi.fn() }))
 vi.mock('@/lib/permission/personas', () => ({ loadPersonaFlags: vi.fn() }))
-vi.mock('@/lib/services/users', () => ({ listActiveTeacherCandidates: vi.fn() }))
+vi.mock('@/lib/services/users', () => ({
+  listActiveTeacherCandidates: vi.fn(),
+  getProfileNamesByIds: vi.fn(),
+}))
 // Pass-through: the labelling rule has its own tests; here the stored name stands in for it.
 vi.mock('@/lib/services/classes/class-labels', () => ({
   withClassLabels: async (rows: Array<{ id: string; name: string }>) => rows.map((r) => ({ ...r })),
@@ -16,9 +23,10 @@ vi.mock('@/lib/services/classes/class-labels', () => ({
 import type { Capability } from '@/lib/capabilities'
 import { loadCalendarPageData } from '@/lib/services/page-data/calendar-page'
 import { listClasses, listClassesByIds, myClassScope } from '@/lib/services/classes'
-import { selectActiveClassIdsForTutor } from '@/lib/data/class-membership'
+import { selectActiveClassIdsForTutor, selectActiveTutorRefsByClassIds } from '@/lib/data/class-membership'
+import { mentorAuthorityClassIds } from '@/lib/permission/class'
 import { loadPersonaFlags } from '@/lib/permission/personas'
-import { listActiveTeacherCandidates } from '@/lib/services/users'
+import { listActiveTeacherCandidates, getProfileNamesByIds } from '@/lib/services/users'
 
 // The loader now decides against the RESOLVED capability set passed in (persona
 // baseline + admin overrides), so tests supply that set directly.
@@ -26,6 +34,9 @@ const caps = (...names: Capability[]) => new Set<Capability>(names)
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(selectActiveTutorRefsByClassIds).mockResolvedValue([])
+  vi.mocked(getProfileNamesByIds).mockResolvedValue(new Map())
+  vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set())
   // loadPersonaFlags always returns a full flags object in production; default it so
   // the loader's isClassAdmin read is safe when a test doesn't set specific flags.
   vi.mocked(loadPersonaFlags).mockResolvedValue({
@@ -93,6 +104,7 @@ describe('loadCalendarPageData', () => {
       { id: 'c1', name: 'Math', status: 'active' },
       { id: 'c3', name: 'History', status: 'archived' },
     ] as any)
+    vi.mocked(getProfileNamesByIds).mockResolvedValueOnce(new Map([['tutor-1', 'Tarun Tutor']]))
 
     await expect(
       loadCalendarPageData(
@@ -104,6 +116,39 @@ describe('loadCalendarPageData', () => {
       isAdmin: false,
       classes: [{ id: 'c1', name: 'Math' }],
       tutors: [{ id: 'tutor-1', name: 'Tarun Tutor' }],
+    })
+  })
+
+  it('loads mentee classes and their assigned tutors for a mentor manager', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({
+      isTutor: false,
+      isClassAdmin: false,
+      hasMentorAuthority: true,
+    } as any)
+    vi.mocked(selectActiveClassIdsForTutor).mockResolvedValueOnce([])
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValueOnce(new Set(['c1']))
+    vi.mocked(listClassesByIds).mockResolvedValueOnce([{ id: 'c1', name: 'Math', status: 'active' }] as any)
+    vi.mocked(selectActiveTutorRefsByClassIds).mockResolvedValueOnce([{ class_id: 'c1', tutor_id: 't1' }])
+    vi.mocked(getProfileNamesByIds).mockResolvedValueOnce(
+      new Map([
+        ['t1', 'Tarun Tutor'],
+        ['mentor-1', 'Maya Mentor'],
+      ]),
+    )
+
+    await expect(
+      loadCalendarPageData(
+        { id: 'mentor-1', role: 'mentor', full_name: 'Maya Mentor', email: 'maya@test.com' } as any,
+        caps('manageCalendar', 'manageClassContent'),
+      ),
+    ).resolves.toEqual({
+      canManage: true,
+      isAdmin: false,
+      classes: [{ id: 'c1', name: 'Math' }],
+      tutors: [
+        { id: 't1', name: 'Tarun Tutor' },
+        { id: 'mentor-1', name: 'Maya Mentor' },
+      ],
     })
   })
 

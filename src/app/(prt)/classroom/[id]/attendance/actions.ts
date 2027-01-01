@@ -31,11 +31,9 @@ export async function markAttendanceAction(formData: FormData): Promise<ActionRe
   }
 }
 
-/** Records the session - times + the student-shared summary. A mentor overseeing a
- *  mentee may edit these (manageAttendance), so that's the transport gate; the service
- *  additionally scopes to the class (canManageClass). The staff-PRIVATE note is a
- *  separate, higher gate applied inside the service (manageClassContent), so a mentor
- *  can edit times/summary but never the private note. The client sends ISO instants. */
+/** Records the session - times, shared summary, and staff-private note. Gated on
+ *  manageAttendance at the transport, canManageClass inside the service, and
+ *  canEditStaffNote (manageClassContent + canWriteClass for this class) for staff_note. */
 export async function saveSessionAction(formData: FormData): Promise<ActionResult<{ ok: true }>> {
   const me = await requireCapability('manageAttendance')
   const classId = String(formData.get('class_id') ?? '')
@@ -54,9 +52,7 @@ export async function saveSessionAction(formData: FormData): Promise<ActionResul
       actual_end: formData.get('actual_end'),
       summary: formData.get('summary'),
       staff_note: formData.get('staff_note'),
-      // Only a manageClassContent holder (tutor / admin) may write the staff-private note;
-      // a mentor editing times or summary may not. One definition, in the permission layer.
-      canEditStaffNote: await canEditStaffNote(),
+      canEditStaffNote: await canEditStaffNote(me, classId),
     })
     revalidatePath(`/classroom/${classId}/attendance`)
     return actionOk({ ok: true })

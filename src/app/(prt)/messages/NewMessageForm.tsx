@@ -18,10 +18,12 @@ const CONTACT_GROUP_LABELS: Record<Contact['personaKey'], string> = {
 
 /** Composer for a new conversation. Selecting one recipient starts a direct
  *  chat; selecting several starts a group. Failures toast instead of vanishing. */
-export function NewMessageForm({ contacts }: { contacts: Contact[] }) {
+export function NewMessageForm({ contacts, initialRecipientId }: { contacts: Contact[]; initialRecipientId?: string }) {
   const router = useRouter()
   const { toast } = useUI()
-  const [selected, setSelected] = useState<string[]>([])
+  const [selected, setSelected] = useState<string[]>(() =>
+    initialRecipientId && contacts.some((c) => c.id === initialRecipientId) ? [initialRecipientId] : [],
+  )
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
 

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { requireCapability } from '@/lib/auth/require-role'
-import { loadPersonaFlags } from '@/lib/permission/personas'
+import { hasScopedPersona, loadPersonaFlags } from '@/lib/permission/personas'
 import { loadMenteeDetailPageData } from '@/lib/services/page-data/mentee-detail-page'
 import { listMenteeNotes } from '@/lib/services/mentee-notes'
 import { getProfileNamesByIds } from '@/lib/services/users'
@@ -49,26 +49,32 @@ export default async function MenteePage(props: {
   const data = await loadMenteeDetailPageData(me, params.id, searchParams)
   if (!data) notFound()
 
-  const { hasMentorAuthority } = await loadPersonaFlags(me.id)
+  const { isAdmin, hasMentorAuthority, personas } = await loadPersonaFlags(me.id)
+  const canViewPastoralNotes = isAdmin || hasScopedPersona(personas, 'mentor', params.id)
   const { classes, submissions, overdue, evaluations } = data.overview
   const hasRemindersPanel = classes.some((c) => data.openableClassIds.includes(c.id))
 
   // The pastoral record is paged, not a flat newest-N: a mentor writing weekly accumulates
   // a few hundred notes within a few years, and without a pager everything older than the
-  // cut would simply not exist as far as this page is concerned.
+  // cut would simply not exist as far as this page is concerned. Matches mentee_notes_read RLS
+  // (admin or active mentor of this student only; sub_admins do not see/author pastoral notes).
   const requestedNotePage = parsePageParam(searchParams?.notePage)
-  const firstNotes = await listMenteeNotes(me, params.id, {
-    page: requestedNotePage,
-    pageSize: NOTES_PAGE_SIZE,
-  })
+  const firstNotes = canViewPastoralNotes
+    ? await listMenteeNotes(me, params.id, {
+        page: requestedNotePage,
+        pageSize: NOTES_PAGE_SIZE,
+      })
+    : { items: [], total: 0 }
   const notePage = clampPage(requestedNotePage, firstNotes.total, NOTES_PAGE_SIZE)
   const notes =
-    notePage === requestedNotePage
-      ? firstNotes
-      : await listMenteeNotes(me, params.id, { page: notePage, pageSize: NOTES_PAGE_SIZE })
-  const authorNames = await getProfileNamesByIds([
-    ...new Set(notes.items.map((n) => n.author_id).filter((x): x is string => Boolean(x))),
-  ])
+    canViewPastoralNotes && notePage !== requestedNotePage
+      ? await listMenteeNotes(me, params.id, { page: notePage, pageSize: NOTES_PAGE_SIZE })
+      : firstNotes
+  const authorNames = canViewPastoralNotes
+    ? await getProfileNamesByIds([
+        ...new Set(notes.items.map((n) => n.author_id).filter((x): x is string => Boolean(x))),
+      ])
+    : new Map<string, string>()
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
@@ -86,7 +92,7 @@ export default async function MenteePage(props: {
             { href: '#hours', label: 'Hours' },
             { href: '#documents', label: 'Documents' },
             ...(hasRemindersPanel ? [{ href: '#reminders', label: 'Reminders' }] : []),
-            { href: '#pastoral-notes', label: 'Pastoral notes' },
+            ...(canViewPastoralNotes ? [{ href: '#pastoral-notes', label: 'Pastoral notes' }] : []),
           ]}
         />
       </div>
@@ -112,15 +118,17 @@ export default async function MenteePage(props: {
         classes={classes}
         openableClassIds={data.openableClassIds}
       />
-      <MenteeNotesPanel
-        studentId={params.id}
-        notes={notes.items}
-        authorNames={authorNames}
-        page={notePage}
-        totalPages={totalPages(notes.total, NOTES_PAGE_SIZE)}
-        total={notes.total}
-        hrefFor={(p) => notePageHref(params.id, searchParams, p)}
-      />
+      {canViewPastoralNotes && (
+        <MenteeNotesPanel
+          studentId={params.id}
+          notes={notes.items}
+          authorNames={authorNames}
+          page={notePage}
+          totalPages={totalPages(notes.total, NOTES_PAGE_SIZE)}
+          total={notes.total}
+          hrefFor={(p) => notePageHref(params.id, searchParams, p)}
+        />
+      )}
     </main>
   )
 }

@@ -208,29 +208,35 @@ export function MaterialsSection({ data, me, courseId }: { data: ClassworkPageDa
         })
       )}
 
-      {data.canManage && (
-        <ArchivedList
-          count={data.archivedDocuments.length}
-          singularLabel="archived document"
-          items={data.archivedDocuments.map((doc) => ({
-            key: doc.id,
-            label: (
-              <>
-                {doc.title} <span className="text-slate-600">({documentCategoryLabel(doc.category)})</span>
-              </>
-            ),
-            action: (
-              <form action={restoreResourceAction}>
-                <input type="hidden" name="id" value={doc.id} />
-                <input type="hidden" name="class_id" value={courseId} />
-                <SubmitButton className="btn-sm btn-success" pendingLabel="...">
-                  Restore
-                </SubmitButton>
-              </form>
-            ),
-          }))}
-        />
-      )}
+      {data.canManageContent &&
+        (() => {
+          const editable = new Set(data.archivedDocumentEditableIds)
+          const restorable = data.archivedDocuments.filter((doc) => editable.has(doc.id))
+          if (restorable.length === 0) return null
+          return (
+            <ArchivedList
+              count={restorable.length}
+              singularLabel="archived document"
+              items={restorable.map((doc) => ({
+                key: doc.id,
+                label: (
+                  <>
+                    {doc.title} <span className="text-slate-600">({documentCategoryLabel(doc.category)})</span>
+                  </>
+                ),
+                action: (
+                  <form action={restoreResourceAction}>
+                    <input type="hidden" name="id" value={doc.id} />
+                    <input type="hidden" name="class_id" value={courseId} />
+                    <SubmitButton className="btn-sm btn-success" pendingLabel="...">
+                      Restore
+                    </SubmitButton>
+                  </form>
+                ),
+              }))}
+            />
+          )
+        })()}
     </section>
   )
 }

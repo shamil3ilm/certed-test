@@ -17,6 +17,7 @@ export function ClassCard({
   c,
   viewerIsStudent = false,
   viewerIsTutor = false,
+  viewerId,
   grouped = false,
   subjectName,
   tags = [],
@@ -26,6 +27,7 @@ export function ClassCard({
   c: ClassSummary
   viewerIsStudent?: boolean
   viewerIsTutor?: boolean
+  viewerId?: string
   grouped?: boolean
   subjectName?: string
   tags?: Tag[]
@@ -99,12 +101,16 @@ export function ClassCard({
             <User className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
             <span className="truncate">{primary}</span>
           </span>
-          {!viewerIsStudent && (!viewerIsTutor || (c.tutorCount ?? 0) > 1) && c.tutors && (
-            <span className="inline-flex shrink-0 items-center gap-1.5">
-              <GraduationCap className="h-4 w-4 text-slate-600" aria-hidden="true" />
-              {memberSummary(c.tutors, c.tutorCount ?? 0, 'tutor')}
-            </span>
-          )}
+          {!viewerIsStudent &&
+            (viewerId
+              ? !(c.tutorCount === 1 && c.tutors?.some((t) => t.id === viewerId))
+              : !viewerIsTutor || (c.tutorCount ?? 0) > 1) &&
+            c.tutors && (
+              <span className="inline-flex shrink-0 items-center gap-1.5">
+                <GraduationCap className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                {memberSummary(c.tutors, c.tutorCount ?? 0, 'tutor')}
+              </span>
+            )}
           {actionLabel && <span className="font-medium text-slate-700">{actionLabel}</span>}
           <RowChevron className="ml-auto shrink-0" />
         </div>

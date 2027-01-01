@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AttachmentUploader } from '../../AttachmentUploader'
 import { AttachmentList, type AttachmentView } from '../../AttachmentList'
 import { MAX_ATTACHMENTS_PER_OWNER } from '@/lib/attachments/validation'
@@ -22,6 +22,10 @@ export function AnnouncementAttachments({
   canManage: boolean
 }) {
   const [attachments, setAttachments] = useState<AttachmentView[]>(initialAttachments)
+
+  useEffect(() => {
+    setAttachments(initialAttachments)
+  }, [initialAttachments])
 
   function onUploaded(attachment: AttachmentView) {
     setAttachments((current) => [attachment, ...current])

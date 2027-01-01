@@ -61,6 +61,7 @@ export function CalendarView({
   classes = [],
   tutors = [],
   isAdmin = false,
+  canManageGlobal = isAdmin,
 }: {
   canManageCalendar: boolean
   canManageContent: boolean
@@ -69,6 +70,7 @@ export function CalendarView({
   classes?: Opt[]
   tutors?: Opt[]
   isAdmin?: boolean
+  canManageGlobal?: boolean
 }) {
   const deviceTz = useBrowserTimeZone()
   const isMobile = useMediaQuery('(max-width: 640px)')
@@ -292,6 +294,7 @@ export function CalendarView({
           classes={classes}
           tutors={tutors}
           isAdmin={isAdmin}
+          canManageGlobal={canManageGlobal}
           canManageCalendar={canManageCalendar}
           canManageContent={canManageContent}
           canCreateReminder={canCreateReminder}

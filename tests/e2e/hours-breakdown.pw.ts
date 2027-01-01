@@ -208,10 +208,12 @@ test('a student sees their own hours by kind, and every session behind them', as
   expect(parseHours(await stat(page, 'Regular').innerText())).toBeGreaterThanOrEqual(60)
   expect(parseHours(await stat(page, 'Demo').innerText())).toBeGreaterThanOrEqual(30)
   expect(parseHours(await stat(page, 'Exam').innerText())).toBeGreaterThanOrEqual(60)
-  await expect(page.getByText('Exams monitored by').first()).toBeVisible()
+  // Per 0123 privacy rules, students see their exam hours/sessions without leaking monitor identity.
+  await expect(page.getByText('Exams monitored by')).toHaveCount(0)
 
   const ledger = page.getByRole('table', { name: 'Sessions this month' })
-  await expect(ledger.locator('tbody tr', { hasText: `Monitored by ${MONITOR}` }).first()).toBeVisible()
+  await expect(ledger.locator('tbody tr', { hasText: 'Exam' }).first()).toBeVisible()
+  await expect(ledger.locator('tbody tr', { hasText: `Monitored by ${MONITOR}` })).toHaveCount(0)
 
   // A student has no mentees, and is not shown anyone else's.
   await expect(page.getByRole('table', { name: 'Hours received, by mentee' })).toHaveCount(0)

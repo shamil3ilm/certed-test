@@ -25,11 +25,8 @@ type SessionRecord = {
 }
 
 /** Records the session times - Start and End (the actual window) - plus a summary
- *  (shared with the student) and a private note (tutors and admins only - never the student
- *  or a mentor), and the session's TYPE with, for an exam, who monitored it. Seeds from the
- *  loaded ISO times on the CLIENT (timezone-correct, and avoids a hydration mismatch),
- *  and converts back to ISO on save. The STUDENT's entry time is a roster fact set on
- *  the mark-attendance form (its own per-student join), not here. */
+ *  (shared with the student) and a private note (tutors, class mentors, and admins -
+ *  never the student), and the session's TYPE with, for an exam, who monitored it. */
 export function SessionTimesForm({
   classId,
   date,
@@ -47,9 +44,7 @@ export function SessionTimesForm({
   /** The session being edited, or null to RECORD A NEW one. A class may hold several
    *  sessions on the same date, so a null session adds another rather than replacing. */
   session: SessionRecord | null
-  /** Only a manageClassContent holder (tutor / admin) sees + edits the staff-private
-   *  note. A mentor editing the times/summary never sees it (the value is also stripped
-   *  server-side before it reaches the client). */
+  /** Session times & notes form (`canEditStaffNote` gates the staff-private note). */
   canEditStaffNote: boolean
   /** Who an exam can be recorded as monitored by. */
   monitorOptions: { id: string; name: string }[]
@@ -102,8 +97,11 @@ export function SessionTimesForm({
     formData.set('session_date', date)
     // Editing targets a specific session; omitting the id records a NEW one.
     if (session?.id) formData.set('session_id', session.id)
-    formData.set('actual_start', localTimeToIso(date, start))
-    formData.set('actual_end', localTimeToIso(date, end))
+    formData.set(
+      'actual_start',
+      isTimesLocked && session?.actual_start ? session.actual_start : localTimeToIso(date, start),
+    )
+    formData.set('actual_end', isTimesLocked && session?.actual_end ? session.actual_end : localTimeToIso(date, end))
     formData.set('kind', kind)
     // Blank means the tutor monitored it; the service ignores a monitor on any other kind. Only
     // sent by someone who may choose one - an absent field leaves an existing monitor alone.
@@ -257,9 +255,7 @@ export function SessionTimesForm({
       {canEditStaffNote && (
         <label className="block text-xs font-medium text-slate-600">
           Private note{' '}
-          <span className="font-normal text-slate-600">
-            (optional - tutors and admins only; NOT shared with the student or their mentor)
-          </span>
+          <span className="font-normal text-slate-600">(optional - shared with staff only; hidden from students)</span>
           <textarea
             value={staffNote}
             onChange={(event) => setStaffNote(event.target.value)}

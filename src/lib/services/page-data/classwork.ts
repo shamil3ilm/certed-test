@@ -49,8 +49,8 @@ type ClassworkDocumentView = {
   document: Document
   comments: Comment[]
   versions: DocumentVersion[]
-  /** Whether THIS reader may edit / remove THIS document (canDocument): an admin any, a tutor
-   *  only what they uploaded, a mentor none. */
+  /** Whether THIS reader may edit / remove THIS document (canDocument): an admin or
+   *  class mentor supersedes over any class document; a tutor only what they uploaded. */
   canEdit: boolean
   canDelete: boolean
 }
@@ -84,6 +84,7 @@ type ClassworkPageData = {
   assignmentTotalPages: number
   assignmentType: AssignmentType | ''
   archivedDocuments: Document[]
+  archivedDocumentEditableIds: string[]
 }
 
 /** The whole of the Classwork URL state: the document filters AND the assignment list's
@@ -183,9 +184,13 @@ export async function loadClassworkPageData(
   searchParams?: ClassworkSearchParams,
 ): Promise<ClassworkPageData> {
   let canViewGrading = false
+  let hasManageContent = true
   try {
     const actor = await getActorContext()
-    canViewGrading = actor.capabilities.allowed.has('viewGrading')
+    if (actor.profile?.id === me.id) {
+      canViewGrading = actor.capabilities.allowed.has('viewGrading')
+      hasManageContent = actor.capabilities.allowed.has('manageClassContent')
+    }
   } catch {
     // Non-request context (e.g. tests)
   }
@@ -195,8 +200,8 @@ export async function loadClassworkPageData(
     canWriteClass(me, course.id),
   ])
   const isArchived = course.status === 'archived'
-  const canManageContent = canWrite && !isArchived
-  const canViewSubmissions = (canManageContent || canViewGrading) && canWrite
+  const canManageContent = canWrite && !isArchived && hasManageContent
+  const canViewSubmissions = canViewGrading && canWrite
   // The assignment and upload forms' class option reads the live "Student - Subject", as the
   // calendar's does, not the name stored when the class was created.
   const classList = (await withClassLabels([course], 'student-subject')).map((c) => ({ id: c.id, name: c.name }))
@@ -311,6 +316,16 @@ export async function loadClassworkPageData(
   }
 
   const nowMs = Date.now()
+  const archivedEditable = new Set<string>()
+  if (canManageContent && archivedPage.items.length > 0) {
+    const checkedArchived = await Promise.all(
+      archivedPage.items.map(async (document) => [document.id, await canDocument(me, 'edit', document)] as const),
+    )
+    for (const [id, ok] of checkedArchived) {
+      if (ok) archivedEditable.add(id)
+    }
+  }
+
   return {
     canManage,
     canManageContent,
@@ -346,5 +361,6 @@ export async function loadClassworkPageData(
       }
     }),
     archivedDocuments: archivedPage.items,
+    archivedDocumentEditableIds: [...archivedEditable],
   }
 }

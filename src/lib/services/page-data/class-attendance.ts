@@ -4,6 +4,7 @@ import { clampPage, parsePageParam, totalPages } from '@/lib/pagination'
 import { canManageClass } from '@/lib/permission'
 import { mentorAuthorityClassIds } from '@/lib/permission/class'
 import { loadPersonaFlags } from '@/lib/permission/personas'
+import { getActorContext } from '@/lib/session/actor-context'
 import {
   listManagerSessionsForDate,
   listAttendanceForClassDate,
@@ -175,7 +176,14 @@ export async function loadClassAttendancePageData(
   courseId: string,
   searchParams?: AttendanceSearchParams,
 ): Promise<ClassAttendancePageData> {
-  const canManage = await canManageClass(me, courseId)
+  let hasManageAttendance = true
+  try {
+    const actor = await getActorContext()
+    if (actor.profile?.id === me.id) hasManageAttendance = actor.capabilities.allowed.has('manageAttendance')
+  } catch {
+    // Non-request context (e.g. unit tests)
+  }
+  const canManage = hasManageAttendance && (await canManageClass(me, courseId))
 
   if (!canManage) {
     const recPage = parsePageParam(searchParams?.recPage)
@@ -334,10 +342,10 @@ export async function loadClassAttendancePageData(
     }),
     tutorNames,
     tutorOptions: tutors.map((t) => ({ id: t.id, name: t.name })),
-    canChooseTutor: flags.isAdmin || flags.isSubAdmin,
+    canChooseTutor: flags.isAdmin || flags.isSubAdmin || isClassMentor,
     monitorOptions,
     monitorNames,
-    canChooseMonitor: flags.isAdmin || flags.isSubAdmin,
+    canChooseMonitor: flags.isAdmin || flags.isSubAdmin || isClassMentor,
     // One roster per recorded session, each showing that session's own marks.
     sessionRosters: sessions.map((session) => ({ session, roster: rosterFor(session.id) })),
     // The unmarked roster, used when the date has no session yet - marking it records one.

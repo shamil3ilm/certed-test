@@ -18,8 +18,10 @@ function inboxUrl(unread: boolean, page: number): string {
   return query ? `/messages?${query}` : '/messages'
 }
 
-export default async function MessagesPage(props: { searchParams: Promise<{ page?: string; show?: string }> }) {
-  const { page, show } = await props.searchParams
+export default async function MessagesPage(props: {
+  searchParams: Promise<{ page?: string; show?: string; new?: string; to?: string }>
+}) {
+  const { page, show, new: openNew, to } = await props.searchParams
   const unreadOnly = show === 'unread'
   const me = await requireCapability('viewMessages')
   const requestedPage = parsePageParam(page)
@@ -27,6 +29,8 @@ export default async function MessagesPage(props: { searchParams: Promise<{ page
     listInbox(me, { page: requestedPage, pageSize: INBOX_PAGE_SIZE, unreadOnly }),
     listMessageableContacts(me),
   ])
+  const initialRecipientId = to && contacts.some((c) => c.id === to) ? to : undefined
+  const initialOpen = openNew === '1' || Boolean(initialRecipientId)
   // A stale `?page=99` reads back an empty slice; show the last real page instead of a
   // blank inbox with no way back but editing the URL.
   const currentPage = clampPage(requestedPage, firstRead.total, INBOX_PAGE_SIZE)
@@ -39,7 +43,7 @@ export default async function MessagesPage(props: { searchParams: Promise<{ page
     <main className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-8">
       <PageHeader title="Messages" description="Your conversations." />
 
-      <NewChatLauncher contacts={contacts} />
+      <NewChatLauncher contacts={contacts} initialOpen={initialOpen} initialRecipientId={initialRecipientId} />
 
       <FilterBar className="mt-4" clearHref="/messages" showClear={unreadOnly}>
         <SelectFilterField label="Show" name="show" defaultValue={unreadOnly ? 'unread' : ''}>

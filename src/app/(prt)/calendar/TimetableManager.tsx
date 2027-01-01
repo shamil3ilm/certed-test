@@ -23,12 +23,21 @@ import type { Opt } from './timetable/types'
 type Props = {
   classes: Opt[]
   tutors: Opt[]
+  tutorsByClass?: Record<string, string[]>
   isAdmin: boolean
+  canManageGlobal?: boolean
   /** Configured org_settings.timezone - the anchor for a slot with no zone of its own. */
   academyTz: string
 }
 
-export function TimetableManager({ classes, tutors, isAdmin, academyTz }: Props) {
+export function TimetableManager({
+  classes,
+  tutors,
+  tutorsByClass,
+  isAdmin,
+  canManageGlobal = isAdmin,
+  academyTz,
+}: Props) {
   const [tab, setTab] = useState<'slot' | 'event'>('slot')
   const { slots, events, error, busy, run, toggleSlot, confirmDelete } = useTimetableData()
 
@@ -64,6 +73,7 @@ export function TimetableManager({ classes, tutors, isAdmin, academyTz }: Props)
           <SlotForm
             classes={classes}
             tutors={tutors}
+            tutorsByClass={tutorsByClass}
             busy={busy}
             onSubmit={(body) => run(() => api('/api/timetable', 'POST', body))}
           />
@@ -76,6 +86,7 @@ export function TimetableManager({ classes, tutors, isAdmin, academyTz }: Props)
                 slot={slot}
                 classes={classes}
                 tutors={tutors}
+                tutorsByClass={tutorsByClass}
                 busy={busy}
                 classLabel={classLabel}
                 tutorName={tutorName}
@@ -96,7 +107,7 @@ export function TimetableManager({ classes, tutors, isAdmin, academyTz }: Props)
           <EventForm
             classes={classes}
             slots={slots}
-            isAdmin={isAdmin}
+            isAdmin={canManageGlobal}
             busy={busy}
             onSubmit={(body) => run(() => api('/api/events', 'POST', body))}
           />
@@ -108,6 +119,7 @@ export function TimetableManager({ classes, tutors, isAdmin, academyTz }: Props)
                 ev={eventRow}
                 classes={classes}
                 isAdmin={isAdmin}
+                allowGlobal={canManageGlobal}
                 busy={busy}
                 classLabel={classLabel}
                 onSave={(patch) => run(() => api(`/api/events/${eventRow.id}`, 'PATCH', patch))}

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/permission', () => ({ canManageClass: vi.fn() }))
+vi.mock('@/lib/permission/class', () => ({ mentorAuthorityClassIds: vi.fn(async () => new Set()) }))
 vi.mock('@/lib/permission/personas', () => ({
   loadActivePersonas: vi.fn(),
   hasPersona: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock('@/lib/services/finance/org-settings', () => ({ getInstituteTimeZone: vi
 
 import { loadActivePersonas, hasPersona, loadPersonaFlags } from '@/lib/permission/personas'
 import { canManageClass } from '@/lib/permission'
+import { mentorAuthorityClassIds } from '@/lib/permission/class'
 import {
   listAttendanceForClassDate,
   listAttendanceForStudentPage,
@@ -433,5 +435,52 @@ describe('loadClassAttendancePageData - who an exam can be monitored by', () => 
     })) as { monitorOptions: { id: string; name: string }[]; monitorNames: Map<string, string> }
     expect(data.monitorNames.get('gone')).toBe('Gita Gone')
     expect(data.monitorOptions.map((m) => m.id)).toContain('gone')
+  })
+
+  it('grants class mentors superseding choice over tutor, exam monitor, and recorded times', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({
+      isAdmin: false,
+      isSubAdmin: false,
+      isTutor: false,
+      isMentor: true,
+      hasMentorAuthority: true,
+    } as any)
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValueOnce(new Set(['class-1']))
+    vi.mocked(listActiveTeacherCandidates).mockResolvedValue([{ id: 't1', name: 'Tarun Tutor' }])
+    stageManagerPage([])
+    const data = (await loadClassAttendancePageData({ id: 'mentor-1' } as never, 'class-1', {
+      date: '2026-07-16',
+    })) as { canChooseTutor: boolean; canChooseMonitor: boolean; canEditRecordedTimes: boolean }
+    expect(data.canChooseTutor).toBe(true)
+    expect(data.canChooseMonitor).toBe(true)
+    expect(data.canEditRecordedTimes).toBe(true)
+  })
+
+  it('keeps class-relative boundaries for a dual mentor+tutor: mentor on class-1, tutor-only on class-2', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue({
+      isAdmin: false,
+      isSubAdmin: false,
+      isTutor: true,
+      isMentor: false,
+      hasMentorAuthority: true,
+    } as any)
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['class-1']))
+    vi.mocked(listActiveTeacherCandidates).mockResolvedValue([{ id: 't1', name: 'Tarun Tutor' }])
+
+    stageManagerPage([])
+    const menteeClass = (await loadClassAttendancePageData({ id: 'dual-1' } as never, 'class-1', {
+      date: '2026-07-16',
+    })) as { canChooseTutor: boolean; canChooseMonitor: boolean; canEditRecordedTimes: boolean }
+    expect(menteeClass.canChooseTutor).toBe(true)
+    expect(menteeClass.canChooseMonitor).toBe(true)
+    expect(menteeClass.canEditRecordedTimes).toBe(true)
+
+    stageManagerPage([])
+    const taughtOnlyClass = (await loadClassAttendancePageData({ id: 'dual-1' } as never, 'class-2', {
+      date: '2026-07-16',
+    })) as { canChooseTutor: boolean; canChooseMonitor: boolean; canEditRecordedTimes: boolean }
+    expect(taughtOnlyClass.canChooseTutor).toBe(false)
+    expect(taughtOnlyClass.canChooseMonitor).toBe(false)
+    expect(taughtOnlyClass.canEditRecordedTimes).toBe(false)
   })
 })

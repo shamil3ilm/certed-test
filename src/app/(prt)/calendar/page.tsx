@@ -2,7 +2,7 @@ import dynamic from 'next/dynamic'
 import { requireCapability } from '@/lib/auth/require-role'
 import { getInstituteTimeZone } from '@/lib/services/finance/org-settings'
 import { getActorContext } from '@/lib/session/actor-context'
-import { loadCalendarPageData } from '@/lib/services/page-data/calendar-page'
+import { loadCalendarPageData, loadTutorsByClassMap } from '@/lib/services/page-data/calendar-page'
 import { CalendarView } from './CalendarView'
 import { PageHeader } from '@/lib/ui'
 
@@ -23,21 +23,34 @@ export default async function CalendarPage() {
     loadCalendarPageData(me, actor.capabilities.allowed),
     getInstituteTimeZone(),
   ])
+  const canManageGlobal = actor.capabilities.allowed.has('manageAdminTier')
+  const canManageContent =
+    actor.capabilities.allowed.has('manageClassContent') && (canManageGlobal || data.classes.length > 0)
+  const tutorsByClass =
+    data.canManage && data.classes.length > 0 ? await loadTutorsByClassMap(data.classes.map((c) => c.id)) : {}
 
   return (
     <main className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
       <PageHeader title="Calendar" />
       <CalendarView
         canManageCalendar={data.canManage}
-        canManageContent={actor.capabilities.allowed.has('manageClassContent')}
+        canManageContent={canManageContent}
         canCreateReminder={actor.capabilities.allowed.has('viewDashboard')}
         canViewGrading={actor.capabilities.allowed.has('viewGrading')}
         classes={data.classes}
         tutors={data.tutors}
         isAdmin={data.isAdmin}
+        canManageGlobal={canManageGlobal}
       />
       {data.canManage && (
-        <TimetableManager classes={data.classes} tutors={data.tutors} isAdmin={data.isAdmin} academyTz={academyTz} />
+        <TimetableManager
+          classes={data.classes}
+          tutors={data.tutors}
+          tutorsByClass={tutorsByClass}
+          isAdmin={data.isAdmin}
+          canManageGlobal={canManageGlobal}
+          academyTz={academyTz}
+        />
       )}
     </main>
   )

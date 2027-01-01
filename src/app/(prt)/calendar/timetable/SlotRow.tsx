@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { MoreVertical } from 'lucide-react'
 import { DAYS, hhmm, type Opt, type Slot } from './types'
 import { Input, Select } from '../../form'
@@ -14,6 +14,7 @@ export function SlotRow({
   academyTz,
   classes,
   tutors,
+  tutorsByClass,
   busy,
   classLabel,
   tutorName,
@@ -26,10 +27,11 @@ export function SlotRow({
   academyTz: string
   classes: Opt[]
   tutors: Opt[]
+  tutorsByClass?: Record<string, string[]>
   busy: boolean
   classLabel: (id: string | null) => string
   tutorName: (id: string | null) => string
-  onSave: (patch: Record<string, unknown>) => void
+  onSave: (patch: Record<string, unknown>) => Promise<boolean>
   onToggle: () => void
   onDelete: () => void
 }) {
@@ -41,6 +43,13 @@ export function SlotRow({
   const [start, setStart] = useState(hhmm(slot.start_time))
   const [end, setEnd] = useState(hhmm(slot.end_time))
   const [room, setRoom] = useState(slot.mode_or_location ?? '')
+  const classTutors = useMemo(() => {
+    const allowed = tutorsByClass?.[slot.class_id]
+    if (!allowed || allowed.length === 0) return tutors
+    const set = new Set(allowed)
+    if (slot.tutor_id) set.add(slot.tutor_id)
+    return tutors.filter((t) => set.has(t.id))
+  }, [slot.class_id, slot.tutor_id, tutors, tutorsByClass])
 
   // Seed the draft from the CURRENT props each time editing opens, not once at
   // mount: if the row's data changed under this instance (e.g. a concurrent edit
@@ -108,7 +117,7 @@ export function SlotRow({
         Subject
         <Input className="mt-1" value={subject} onChange={(event) => setSubject(event.target.value)} />
       </label>
-      <TutorSelect tutors={tutors} value={tutorId} onChange={setTutorId} />
+      <TutorSelect tutors={classTutors} value={tutorId} onChange={setTutorId} />
       <label className="text-sm">
         Day
         <Select className="mt-1" value={day} onChange={(event) => setDay(Number(event.target.value))}>
@@ -145,8 +154,8 @@ export function SlotRow({
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
-            onSave({
+          onClick={async () => {
+            const ok = await onSave({
               subject,
               day_of_week: day,
               start_time: start,
@@ -154,7 +163,7 @@ export function SlotRow({
               tutor_id: tutorId || null,
               mode_or_location: room || null,
             })
-            setEditing(false)
+            if (ok) setEditing(false)
           }}
           className="btn btn-ghost"
         >

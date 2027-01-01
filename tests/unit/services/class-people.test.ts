@@ -114,6 +114,31 @@ describe('loadClassPeopleViewData', () => {
     expect(result.addableStudents).toEqual([])
     expect(result.myMentors).toEqual([{ name: 'Maya Mentor', email: 'maya@test.com' }])
     expect(listActiveByRole).not.toHaveBeenCalled()
+    expect(result.addableTutors).toEqual([])
     expect(listActiveTeacherCandidates).not.toHaveBeenCalled()
+  })
+
+  it('gives sub_admin (isClassAdmin) class settings and tutor assignment lists', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValueOnce({
+      personas: [],
+      isAdmin: false,
+      isSubAdmin: true,
+      isClassAdmin: true,
+      isTutor: false,
+      isStudent: false,
+      isMentor: false,
+    } as any)
+    vi.mocked(loadActivePersonas).mockResolvedValueOnce([
+      { persona_name: 'sub_admin', scope_type: null, scope_id: null, status: 'active' },
+    ] as any)
+    vi.mocked(getClassMembers).mockResolvedValueOnce({ tutors: [], students: [] } as any)
+    vi.mocked(mentorsByStudent).mockResolvedValueOnce(new Map() as any)
+    vi.mocked(listActiveTeacherCandidates).mockResolvedValueOnce([{ id: 't2', name: 'Tara Tutor' }] as any)
+    vi.mocked(listActiveByRole).mockResolvedValueOnce([])
+
+    const result = await loadClassPeopleViewData({ id: 'sub-1', role: 'sub_admin' } as any, 'class-1')
+    expect(result.canManage).toBe(true)
+    expect(result.isAdmin).toBe(true)
+    expect(result.addableTutors).toEqual([{ id: 't2', name: 'Tara Tutor' }])
   })
 })
