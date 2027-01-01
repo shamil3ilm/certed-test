@@ -254,7 +254,7 @@ RLS is on with no SELECT/INSERT policy, so these are reachable only through the 
 
 1. expected tables have policies
 2. no stale duplicate policies remain from replaced migrations
-3. admin helper policy rewrites match the current authority model
+3. admin and class-scope helper policy rewrites match the current authority model (`teaches_class` and `teaches_class_write` both include tutors of the class, `mentors_class` since `0129`, and `sub_admin` since `0092`, while `is_active_admin()` remains admin-tier only)
 4. notifications policies reflect the current read-state and content-hardening model
 5. messaging policies reflect the current messaging schema
 6. FUNCTION EXECUTE grants, not just table policies. Supabase grants EXECUTE on a new

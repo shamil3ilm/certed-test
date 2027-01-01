@@ -14,7 +14,7 @@ Each item says what is wrong or missing, what "done" looks like, and where the d
 
 ## Blocking — the live system is degraded until these close
 
-None currently — migrations through `0128_monthly_cleanup_policy.sql` and matching application code are synced, and `supabase/rebuild/0000_full_rebuild.sql` matches the migration chain (`0001..0128`). Deployments always go to `shamil3ilm/certed-test` (staging) first, then `certedapp/wed_cert` (production).
+None currently — migrations through `0130_harden_comments_rls.sql` and matching application code are synced, and `supabase/rebuild/0000_full_rebuild.sql` matches the migration chain (`0001..0130`). Deployments always go to `shamil3ilm/certed-test` (staging) first, then `certedapp/wed_cert` (production).
 
 ---
 

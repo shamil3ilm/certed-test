@@ -111,30 +111,24 @@ someone else would make the app looser than the database.
 - mentor access is relationship-based for mentee visibility
 - mentor access is not implied for every tutor
 - dedicated mentor accounts use the same fixed identity and persona labels throughout the app
-- **operational scope** - a mentor holds `manageCalendar`, `manageAttendance`, and
-  `viewGrading` in addition to the read capabilities, so a mentor can schedule, mark
-  attendance, and see the grading queue for a mentee's class
+- **operational scope & superseding authority** - within their mentees' classes, a mentor
+  holds every tutor capability (`manageClassContent`, `manageCalendar`, `manageAttendance`,
+  `viewGrading`, `viewClasses`) **plus** superseding oversight capabilities:
+  - `DOCUMENT_PERMISSION_MATRIX.mentor` (`src/lib/permission/documents.ts`) allows
+    `upload`, `edit`, `delete`, and `share` over **all** documents in a mentee's class
+    (whereas a plain `tutor` is limited to `'own'` for edit/delete)
+  - tagging follows the same class scope (`canWriteClass` / `assertCanDocument`,
+    `src/lib/services/tags.ts`) and allows mentors to manage the shared tag vocabulary
+  - session management allows class mentors to attribute a session to a class tutor,
+    designate an exam monitor, and modify recorded session times/types
+  - the database agrees: `teaches_class_write` (`0129`) includes `mentors_class`, so
+    content writes, grading, meet links, and calendar/timetable/session deletes align
+    between app guards and Postgres RLS, scoped strictly to mentees' classes
 
-#### Content authoring is tutor-only
-
-A mentor is a **read-only overseer of content**. This is load-bearing and easy to
-reintroduce as a bug, so it is stated here explicitly:
-
-- a mentor holds **no `manageClassContent`** capability
-- `DOCUMENT_PERMISSION_MATRIX.mentor` is `view`/`download` only — `upload`, `edit`,
-  `delete`, and `share` are `'no'` (`src/lib/permission/documents.ts`), and a `'no'`
-  entry short-circuits **before** the class-scope check, so a broader class relationship
-  cannot rescue it
-- tagging follows the same rule: a class tag is gated on `canWriteClass` (tutor-of-class
-  or admin), and a resource tag flows through the document matrix
-  (`src/lib/services/tags.ts`)
-- the database agrees: content writes are gated on `teaches_class_write`, which is
-  tutor-only, as distinct from `teaches_class` (tutor **or** mentor-of-an-enrollee) used
-  for calendar and attendance
-
-A person who both teaches and mentors gets write access through their **tutor** persona,
-never through the mentor one. `documentRoleFor` therefore matches `isTutor` before
-`isMentor`, so mentoring a student never widens a tutor's authoring rights.
+A person who holds BOTH tutor and mentor roles resolves to `documentRoleFor -> 'mentor'`
+when they hold the global mentor persona, while `canDocument` enforces `mentorAuthorityClassIds`
+on edits/deletes of another uploader's document so teaching-only classes without a mentee
+still enforce tutor `'own'` boundaries.
 
 ### `student`
 

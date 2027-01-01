@@ -415,18 +415,23 @@ check "org_settings: non-admin sees 0"         $S1 "select count(*) from org_set
 # profiles: self visible
 check "profiles: S1 sees own row"              $S1 "select count(*) from profiles where id='$S1'" 1
 
-# ── Mentor write scope: attendance + own-mentee CALENDAR; content stays tutor-only ─
-# M holds only a student-scoped mentor persona over S1 (enrolled in C1). A mentor READS
-# the mentee's class but must NOT author its CONTENT - before 0079 these INSERTs succeeded
-# through teaches_class(). The tutor of C1 must still be able to. A mentor CAN write
-# attendance (manageAttendance) and, since 0082, the CALENDAR for a mentee's class - but
-# not for a class they don't mentor (C2) nor a global event.
-check_write "A-07: mentor CANNOT insert assignment in mentee class" $M \
-  "insert into assignments(class_id,title,due_date,status) values ('$C1','hack',now(),'active')" block
-check_write "A-07: mentor CANNOT insert resource in mentee class" $M \
-  "insert into resources(class_id,title,status) values ('$C1','hack','active')" block
-check_write "A-07: mentor CANNOT insert announcement in mentee class" $M \
-  "insert into announcements(class_id,title,message,status) values ('$C1','hack','x','active')" block
+# ── Mentor write scope: mentee-class parity + superseding writes (0129) ────────
+# M holds a student-scoped mentor persona over S1 (enrolled in C1, not in C2). A mentor
+# holds tutor-equivalent write powers in C1 (content, calendar, attendance, and deletes
+# via teaches_class_write in 0129), while remaining blocked on non-mentee classes (C2) and
+# global records.
+check_write "0129: mentor CAN insert assignment in mentee class C1" $M \
+  "insert into assignments(class_id,title,due_date,status) values ('$C1','mentor-hw',now(),'active')" allow
+check_write "0129: mentor CANNOT insert assignment in non-mentee class C2" $M \
+  "insert into assignments(class_id,title,due_date,status) values ('$C2','hack',now(),'active')" block
+check_write "0129: mentor CAN insert resource in mentee class C1" $M \
+  "insert into resources(class_id,title,status) values ('$C1','mentor-doc','active')" allow
+check_write "0129: mentor CANNOT insert resource in non-mentee class C2" $M \
+  "insert into resources(class_id,title,status) values ('$C2','hack','active')" block
+check_write "0129: mentor CAN insert announcement in mentee class C1" $M \
+  "insert into announcements(class_id,title,message,status) values ('$C1','mentor-ann','x','active')" allow
+check_write "0129: mentor CANNOT insert announcement in non-mentee class C2" $M \
+  "insert into announcements(class_id,title,message,status) values ('$C2','hack','x','active')" block
 check_write "A-07: tutor CAN still insert assignment in own class" $T1 \
   "insert into assignments(class_id,title,due_date,status) values ('$C1','real',now(),'active')" allow
 check_write "A-07: mentor CAN still write attendance (manageAttendance)" $M \
@@ -437,14 +442,12 @@ check_write "0082: mentor CANNOT create an event for a non-mentee class" $M \
   "insert into calendar_events(title,event_date,class_id,created_by) values ('x','2999-01-01','$C2','$M')" block
 check_write "0082: mentor CANNOT create a GLOBAL calendar event" $M \
   "insert into calendar_events(title,event_date,class_id,created_by) values ('g','2999-01-01',null,'$M')" block
-# 0082 verb-split: a mentor may INSERT/UPDATE but must NOT DELETE (destroy the tutor's calendar).
-# RLS filters DELETE rows via USING, so a blocked delete affects 0 rows (no error). Mentor runs
-# first (deletes nothing), so the row survives for the tutor's delete.
+# 0129: mentor DELETE of a mentee-class event works; non-mentee class delete affects 0 rows.
 CE=ce000000-0000-4000-8000-000000000001
-check "0082: mentor DELETE of a calendar event affects 0 rows" $M \
-  "with d as (delete from calendar_events where id='$CE' returning 1) select count(*) from d" 0
-check "0082: tutor DELETE of their class's event affects 1 row" $T1 \
+check "0129: mentor DELETE of a mentee-class calendar event affects 1 row" $M \
   "with d as (delete from calendar_events where id='$CE' returning 1) select count(*) from d" 1
+check "0129: mentor DELETE on non-mentee calendar events affects 0 rows" $M \
+  "with d as (delete from calendar_events where class_id='$C2' returning 1) select count(*) from d" 0
 # R-05: a student reads only class_sessions they ATTENDED (not a prior occupant's), staff read all.
 check "R-05: S1 reads a session they attended"             $S1 "select count(*) from class_sessions where session_date='2999-01-01'" 1
 check "R-05: S1 CANNOT read a C1 session they did not attend" $S1 "select count(*) from class_sessions where session_date='2998-01-01'" 0

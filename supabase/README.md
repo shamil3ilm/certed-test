@@ -85,6 +85,8 @@ Authorization:
 - `0126`: pay follows the worker (`session_pay_worker`: an exam is paid to its monitor and a demo is paid to nobody)
 - `0127`: assignment classwork types updated to `homework`, `practice_sheet`, `evaluation`, `quiz`, `exam`
 - `0128`: monthly cleanup policy and last cleanup timestamp on `org_settings`
+- `0129`: extend `teaches_class_write` with `mentors_class` so mentors hold full tutor-equivalent write access and superseding class capabilities for their mentees' classes
+- `0130`: harden `comments_read` and `comments_insert` RLS so students cannot read/comment on `staff`-only documents, inactive meets, or scheduled/expired announcements
 
 ## Related
 
