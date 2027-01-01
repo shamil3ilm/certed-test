@@ -94,21 +94,25 @@ function removeWhere(tableName: string, predicate: (row: Record<string, unknown>
 async function rpc(uid: string | null, fn: string, args: Args) {
   if (fn === 'is_enrolled') {
     const me = profileByUid(uid)
-    if (!me) return { data: false, error: null }
-    const found = table('enrollments').some((r) => r.student_id === me.id && r.class_id === args.p_class_id)
+    if (!me || (me.status && me.status !== 'active')) return { data: false, error: null }
+    const found = table('enrollments').some(
+      (r) => r.student_id === me.id && r.class_id === args.p_class_id && r.active !== false,
+    )
     return { data: found, error: null }
   }
   if (fn === 'teaches_class' || fn === 'teaches_class_write') {
     const me = profileByUid(uid)
-    if (!me) return { data: false, error: null }
-    const teaches = table('class_tutors').some((r) => r.tutor_id === me.id && r.class_id === args.p_class_id)
-    // teaches_class_write (0079) is the TUTOR-ONLY write scope.
-    if (fn === 'teaches_class_write') return { data: teaches, error: null }
-    // teaches_class (0043) is the READ scope: tutor OR mentor of a student actively enrolled
-    // in the class (mentors_class - active mentorship AND matching student-scoped persona AND
-    // enrollment). Post-0082 the two scopes genuinely diverge (calendar write went back to
-    // teaches_class), so the mock must too, or a mentor's calendar create/edit is wrongly
-    // refused (403) in mock mode while production allows it - the E2E suite runs on the mock.
+    if (!me || (me.status && me.status !== 'active')) return { data: false, error: null }
+    const teaches = table('class_tutors').some(
+      (r) => r.tutor_id === me.id && r.class_id === args.p_class_id && r.active !== false,
+    )
+    const isSubAdmin = table('persona_assignments').some(
+      (p) =>
+        p.profile_id === me.id && p.persona_name === 'sub_admin' && p.scope_type === 'global' && p.status === 'active',
+    )
+    // Both teaches_class (0043/0092) and teaches_class_write (0129) admit:
+    // active tutor of the class, mentor of a student actively enrolled in the class
+    // (mentors_class), or active global sub_admin.
     const mentee = new Set(
       table('mentorships')
         .filter((m) => m.mentor_id === me.id && m.active)
@@ -126,9 +130,10 @@ async function rpc(uid: string | null, fn: string, args: Args) {
         .map((p) => p.scope_id),
     )
     const mentorsClass = table('enrollments').some(
-      (e) => e.class_id === args.p_class_id && mentee.has(e.student_id) && scoped.has(e.student_id),
+      (e) =>
+        e.class_id === args.p_class_id && e.active !== false && mentee.has(e.student_id) && scoped.has(e.student_id),
     )
-    return { data: teaches || mentorsClass, error: null }
+    return { data: teaches || mentorsClass || isSubAdmin, error: null }
   }
   if (fn === 'finance_totals_base') {
     // Mirrors migration 0056's finance_totals_base: per-kind totals already
@@ -326,8 +331,14 @@ async function rpc(uid: string | null, fn: string, args: Args) {
     if (!assignment) {
       return { data: null, error: { message: 'assignment_not_found' } }
     }
+    if (assignment.expects_submission === false) {
+      return { data: null, error: { message: 'in_person_assignment' } }
+    }
+    if (assignment.enforce_deadline === true && new Date().toISOString() > String(assignment.due_date)) {
+      return { data: null, error: { message: 'deadline_passed' } }
+    }
     const enrolled = table('enrollments').some(
-      (row) => row.class_id === assignment.class_id && row.student_id === me.id,
+      (row) => row.class_id === assignment.class_id && row.student_id === me.id && row.active !== false,
     )
     if (!enrolled) {
       return { data: null, error: { message: 'not_enrolled' } }

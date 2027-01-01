@@ -3,11 +3,9 @@ import { describe, it, expect, vi } from 'vitest'
 /**
  * R16 mock-parity guard: the mock RPC semantics must match the migration chain.
  *
- * After 0082, `teaches_class` (READ scope, tutor OR mentor-of-enrolled-student, 0043) and
- * `teaches_class_write` (WRITE scope, tutor only, 0079) genuinely diverge. The E2E suite runs
- * against MOCK mode, so if the mock collapses them a mentor's calendar
- * create/edit is wrongly refused (403) in mock while production RLS allows it - the spec then
- * neither confirms nor refutes real behaviour. This locks the two scopes apart in the mock.
+ * Since 0129, both `teaches_class` (READ/calendar/attendance scope, 0043/0082) and
+ * `teaches_class_write` (WRITE scope, 0129) include active tutors of the class AND mentors
+ * of an actively enrolled student (`mentors_class`), keeping mock and Postgres RLS aligned.
  */
 
 // Controlled store so the test is independent of the seed / .mock-db.json.
@@ -38,15 +36,16 @@ async function rpcAs(uid: string, fn: string, classId: string): Promise<unknown>
   return data
 }
 
-describe('mock RPC parity: teaches_class vs teaches_class_write (R16)', () => {
-  it('teaches_class (READ) includes the mentor branch; teaches_class_write (WRITE) does not', async () => {
-    // Mentor of a student enrolled in class C: READ yes, WRITE no.
+describe('mock RPC parity: teaches_class and teaches_class_write (R16 / 0129)', () => {
+  it('both teaches_class and teaches_class_write grant mentee-class and taught-class scope, refusing other classes', async () => {
+    // Mentor of a student enrolled in class C: both READ and WRITE allowed.
     expect(await rpcAs('u-men', 'teaches_class', 'C')).toBe(true)
-    expect(await rpcAs('u-men', 'teaches_class_write', 'C')).toBe(false)
+    expect(await rpcAs('u-men', 'teaches_class_write', 'C')).toBe(true)
     // Tutor of C: both yes.
     expect(await rpcAs('u-tut', 'teaches_class', 'C')).toBe(true)
     expect(await rpcAs('u-tut', 'teaches_class_write', 'C')).toBe(true)
-    // A class the mentor does not mentor: no.
+    // A class the mentor does not mentor: neither READ nor WRITE.
     expect(await rpcAs('u-men', 'teaches_class', 'OTHER')).toBe(false)
+    expect(await rpcAs('u-men', 'teaches_class_write', 'OTHER')).toBe(false)
   })
 })

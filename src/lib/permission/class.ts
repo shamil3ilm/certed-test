@@ -50,6 +50,8 @@ export const mentorAuthorityClassIds = cache(async (profileId: string): Promise<
 export async function mentoringScopeClassIds(profile: Pick<Profile, 'id'>): Promise<string[]> {
   // Archived classes drop out of every operational mentoring view (Q7).
   if (await isMentoringOversight(profile.id)) return selectActiveClassIds()
+  const { hasMentorAuthority } = await loadPersonaFlags(profile.id)
+  if (!hasMentorAuthority) return []
   return selectActiveClassIdsAmong([...(await mentorAuthorityClassIds(profile.id))])
 }
 
@@ -70,8 +72,16 @@ export async function mentoringScopeClassIds(profile: Pick<Profile, 'id'>): Prom
  * such surface today), or the app becomes looser than the database.
  */
 export async function isMentoringOversight(profileId: string): Promise<boolean> {
-  const { hasMentorAuthority } = await loadPersonaFlags(profileId)
-  return !hasMentorAuthority
+  const { isAdmin, isSubAdmin, hasMentorAuthority } = await loadPersonaFlags(profileId)
+  if (hasMentorAuthority || (!isAdmin && !isSubAdmin)) return false
+  try {
+    const { getActorContext } = await import('@/lib/session/actor-context')
+    const actor = await getActorContext()
+    if (actor.profile?.id === profileId) return actor.capabilities.allowed.has('viewMentees')
+  } catch {
+    // Outside request context (unit tests) - persona baseline (admin/sub_admin) holds viewMentees.
+  }
+  return true
 }
 
 export async function canManageClass(profile: Pick<Profile, 'id'>, classId: string): Promise<boolean> {
@@ -125,10 +135,12 @@ export async function canManageScope(profile: Pick<Profile, 'id'>, classId: stri
  * membership check runs once.
  */
 export const canAccessClass = cache(async (profile: Pick<Profile, 'id'>, classId: string): Promise<boolean> => {
-  const { isAdmin, isSubAdmin, isTutor, isStudent, hasMentorAuthority } = await loadPersonaFlags(profile.id)
+  const { isAdmin, isSubAdmin, isClassAdmin, isTutor, isStudent, hasMentorAuthority } = await loadPersonaFlags(
+    profile.id,
+  )
   if (isAdmin) return true
-  // A sub_admin oversees every class (0092 widens the DB class scope to match).
-  if (isSubAdmin) return true
+  // A sub_admin oversees every class only while manageClasses is active (not denied via override).
+  if (isSubAdmin && isClassAdmin) return true
   const [teaches, enrolled, mentors] = await Promise.all([
     isTutor ? isActiveClassTutor(profile.id, classId) : Promise.resolve(false),
     isStudent ? isActiveEnrollee(profile.id, classId) : Promise.resolve(false),

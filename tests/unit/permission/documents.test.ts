@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/permission/personas', () => ({ loadPersonaFlags: vi.fn() }))
-vi.mock('@/lib/permission/class', () => ({ canAccessClass: vi.fn() }))
+vi.mock('@/lib/permission/class', () => ({
+  canAccessClass: vi.fn(),
+  mentorAuthorityClassIds: vi.fn(),
+}))
 vi.mock('@/lib/permission/class-write', () => ({ canWriteClass: vi.fn() }))
 
 import { loadPersonaFlags } from '@/lib/permission/personas'
-import { canAccessClass } from '@/lib/permission/class'
+import { canAccessClass, mentorAuthorityClassIds } from '@/lib/permission/class'
 import { canWriteClass } from '@/lib/permission/class-write'
 import { canDocument, documentRoleFor } from '@/lib/permission/documents'
 
@@ -35,16 +38,19 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(canWriteClass).mockResolvedValue(true)
   vi.mocked(canAccessClass).mockResolvedValue(true)
+  vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set())
 })
 
-describe('documentRoleFor - role resolution (mentoring never upgrades a tutor)', () => {
-  it('resolves admin > tutor > mentor > student, keying the mentor row on the dedicated identity', () => {
+describe('documentRoleFor - role resolution (mentor supersedes tutor)', () => {
+  it('resolves admin > class sub_admin > mentor > tutor > student', () => {
     expect(documentRoleFor(FLAGS({ isAdmin: true, isTutor: true }))).toBe('admin')
-    // A tutor who ALSO mentors a student (hasMentorAuthority) stays a tutor (edit:'own');
-    // mentoring must not promote them to the mentor row's 'yes' scope.
-    expect(documentRoleFor(FLAGS({ isTutor: true, hasMentorAuthority: true }))).toBe('tutor')
-    // A DEDICATED mentor (global mentor identity, not a tutor) gets the mentor row.
+    // Dedicated mentor supersedes tutor in documentRoleFor; dual mentor+tutor accounts
+    // still enforce mentorAuthorityClassIds per class inside canDocument.
+    expect(documentRoleFor(FLAGS({ isMentor: true, isTutor: true, hasMentorAuthority: true }))).toBe('mentor')
     expect(documentRoleFor(FLAGS({ isMentor: true, hasMentorAuthority: true }))).toBe('mentor')
+    // A tutor holding only student-scoped mentorship resolves as tutor; superseding edits
+    // are unlocked in canDocument only for classes in mentorAuthorityClassIds.
+    expect(documentRoleFor(FLAGS({ isTutor: true, hasMentorAuthority: true }))).toBe('tutor')
     expect(documentRoleFor(FLAGS({ isTutor: true }))).toBe('tutor')
     expect(documentRoleFor(FLAGS({ isStudent: true }))).toBe('student')
     // A sub_admin manages class content academy-wide, so it takes the full-control row
@@ -100,35 +106,48 @@ describe('canDocument - tutor (own-only edit/delete)', () => {
     expect(await canDocument(actor, 'edit', doc)).toBe(false)
   })
 
-  it('gates writes on the tutor-only write scope, not the broader manage scope', async () => {
-    // A tutor who ALSO mentors gets canManageClass on a mentee's class they do not teach,
-    // but the content RLS policies are tutor-only (teaches_class_write). Gating on the
-    // write scope denies cleanly here instead of passing the app guard and hitting an RLS
-    // refusal as a raw 500.
+  it('gates writes on canWriteClass, and supersedes other tutors ONLY inside mentee classes', async () => {
+    // A tutor who ALSO mentors gets superseding edit/delete inside their mentee's class,
+    // while staying restricted to 'own' in a teaching-only class without a mentee.
     vi.mocked(loadPersonaFlags).mockResolvedValue(FLAGS({ isTutor: true, hasMentorAuthority: true }))
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['c-1']))
+    expect(await canDocument(actor, 'edit', { class_id: 'c-1', uploaded_by: 'other' })).toBe(true)
+    expect(await canDocument(actor, 'edit', { class_id: 'c-2', uploaded_by: 'other' })).toBe(false)
+    expect(await canDocument(actor, 'edit', { class_id: 'c-2', uploaded_by: 'u-1' })).toBe(true)
+
     vi.mocked(canWriteClass).mockResolvedValue(false)
     expect(await canDocument(actor, 'upload', doc)).toBe(false)
     expect(canWriteClass).toHaveBeenCalledWith(actor, doc.class_id)
   })
 })
 
-describe('canDocument - mentor: read-only pastoral oversight', () => {
-  beforeEach(() => vi.mocked(loadPersonaFlags).mockResolvedValue(FLAGS({ isMentor: true, hasMentorAuthority: true })))
-
-  it('may view/download a mentee class document', async () => {
-    const other = { ...doc, uploaded_by: 'a-tutor' }
-    expect(await canDocument(actor, 'view', other)).toBe(true)
-    expect(await canDocument(actor, 'download', other)).toBe(true)
+describe('canDocument - mentor: full mentee-class control, superseding tutors', () => {
+  beforeEach(() => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue(FLAGS({ isMentor: true, hasMentorAuthority: true }))
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['c-1']))
   })
 
-  it('may NOT author content - upload/edit/delete/share are refused', async () => {
+  it('may view, download, upload, share, edit, and delete ANY document in a mentee class', async () => {
     const other = { ...doc, uploaded_by: 'a-tutor' }
-    for (const action of ['upload', 'edit', 'delete', 'share'] as const) {
-      expect(await canDocument(actor, action, other)).toBe(false)
+    for (const action of ['view', 'download', 'upload', 'share', 'edit', 'delete'] as const) {
+      expect(await canDocument(actor, action, other)).toBe(true)
     }
-    // A denied matrix entry short-circuits before any class-scope query - a mentor
-    // holds no manageClassContent, so authoring never reaches the scope check.
-    expect(canWriteClass).not.toHaveBeenCalled()
+    expect(canWriteClass).toHaveBeenCalledWith(actor, doc.class_id)
+  })
+
+  it('is denied any manage action outside their mentee class scope', async () => {
+    vi.mocked(canWriteClass).mockResolvedValue(false)
+    for (const action of ['upload', 'edit', 'delete', 'share'] as const) {
+      expect(await canDocument(actor, action, doc)).toBe(false)
+    }
+  })
+
+  it('dual mentor+tutor supersedes in mentee class c-1, but keeps own-only in teaching-only c-2', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue(FLAGS({ isMentor: true, isTutor: true, hasMentorAuthority: true }))
+    vi.mocked(mentorAuthorityClassIds).mockResolvedValue(new Set(['c-1']))
+    expect(await canDocument(actor, 'delete', { class_id: 'c-1', uploaded_by: 'a-tutor' })).toBe(true)
+    expect(await canDocument(actor, 'delete', { class_id: 'c-2', uploaded_by: 'a-tutor' })).toBe(false)
+    expect(await canDocument(actor, 'delete', { class_id: 'c-2', uploaded_by: 'u-1' })).toBe(true)
   })
 })
 

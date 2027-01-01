@@ -1,19 +1,16 @@
 import 'server-only'
+import type { Profile } from '@/lib/auth/profile'
 import { getActorContext } from '@/lib/session/actor-context'
+import { canWriteClass } from './class-write'
 
 /**
- * May this actor write the staff-PRIVATE note on a class session?
+ * May `actor` write the staff-PRIVATE note on a class session for `classId`?
  *
- * A higher bar than the session's times and student-shared summary, which any manageAttendance
- * holder may edit - mentors included, since overseeing a mentee's hours is part of that role.
- * The note is staff-only, so it takes manageClassContent, which a mentor does not hold.
- *
- * It lives in one place because `saveSessionTimes` trusts the boolean its CALLER derives: when
- * the flag is false the field is omitted from the write entirely, preserving an existing note,
- * and when it is true the note is written. Passing true where it should be false hands a mentor
- * write access to the staff-private note about their own mentee. One definition means the form
- * that hides the field and the action that writes it cannot drift apart.
+ * Scoped both to the capability (`manageClassContent` - tutors, mentors, admins) AND to
+ * the specific class (`canWriteClass`), so holding a persona or override in one class
+ * never leaks write access onto an unrelated class.
  */
-export async function canEditStaffNote(): Promise<boolean> {
-  return (await getActorContext()).capabilities.allowed.has('manageClassContent')
+export async function canEditStaffNote(actor: Profile, classId: string): Promise<boolean> {
+  if (!(await getActorContext()).capabilities.allowed.has('manageClassContent')) return false
+  return canWriteClass(actor, classId)
 }

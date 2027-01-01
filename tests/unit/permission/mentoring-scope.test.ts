@@ -65,4 +65,14 @@ describe('mentoringScopeClassIds', () => {
     expect(await mentoringScopeClassIds({ id: 'tm-1' })).toEqual(['MENTEE-CLASS'])
     expect(selectActiveClassIds).not.toHaveBeenCalled()
   })
+
+  it('fails closed for plain tutors and students (never treats non-admins without mentor authority as academy oversight)', async () => {
+    vi.mocked(loadPersonaFlags).mockResolvedValue(flags({ isTutor: true }))
+    expect(await mentoringScopeClassIds({ id: 't-plain' })).toEqual([])
+    expect(selectActiveClassIds).not.toHaveBeenCalled()
+
+    vi.mocked(loadPersonaFlags).mockResolvedValue(flags({ isStudent: true }))
+    expect(await mentoringScopeClassIds({ id: 's-1' })).toEqual([])
+    expect(selectActiveClassIds).not.toHaveBeenCalled()
+  })
 })

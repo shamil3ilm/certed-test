@@ -118,13 +118,11 @@ const PERSONA_CAPABILITIES: Record<string, ReadonlySet<Capability>> = {
     // (student-scoped) mentor persona, auto-assigned when they're given a
     // mentorship - so a tutor sees /students only when they're also a mentor.
   ]),
-  // A dedicated mentor is an oversight persona, not a teaching one by default. For a
-  // MENTEE's class they may EDIT attendance (marks + session times) and MANAGE the
-  // calendar (one-off events + timetable slots) - to coordinate mentoring sessions -
-  // scoped to their mentees' classes via canWriteCalendar / the teaches_class RLS scope.
-  // The content write powers (announcements, resources, assignments) stay tutor-only. If
-  // a mentor also teaches, that account must also hold the tutor persona (or an explicit
-  // override) for manageClassContent.
+  // A mentor holds all tutor capabilities for their mentees' classes (class content
+  // authoring, grading, calendar/timetable management, attendance & session recording)
+  // plus superseding oversight over tutors in those classes (viewMentees, overriding
+  // tutor documents, and attributing/adjusting sessions). Scope remains bounded to
+  // their mentees' classes via canWriteClass / teaches_class_write (0129).
   mentor: new Set<Capability>([
     'viewDashboard',
     'viewMessages',
@@ -132,6 +130,7 @@ const PERSONA_CAPABILITIES: Record<string, ReadonlySet<Capability>> = {
     'viewCalendar',
     'manageCalendar',
     'viewGrading',
+    'manageClassContent',
     'viewMentees',
     'manageAttendance',
     // A mentor can be a pay-slip party too (FINANCE_KINDS.payslip.partyRoles).

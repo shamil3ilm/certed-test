@@ -12,9 +12,8 @@ export async function teachesClass(classId: string): Promise<boolean> {
 }
 
 /**
- * The tutor-only WRITE scope (`teaches_class_write`) - excludes the mentor oversight
- * branch that `teachesClass` keeps. This is the function the class-scoped write policies
- * gate on since 0079, so canWriteClass mirrors THIS, not the read scope.
+ * The class WRITE scope (`teaches_class_write`) - true for active tutors of the class,
+ * mentors of an actively enrolled student (0129), and active sub_admins (0092).
  */
 export async function teachesClassWrite(classId: string): Promise<boolean> {
   return callTeachesClassWrite(classId)
